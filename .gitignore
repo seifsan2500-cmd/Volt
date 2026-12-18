@@ -1,0 +1,6 @@
+node_modules/
+.backups/
+.env
+sessions/*/appState.json
+voltstate.json
+*.log

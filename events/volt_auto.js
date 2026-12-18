@@ -1,0 +1,247 @@
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const config = require("../config");
+
+const DATA_FILE = path.join(config.dataDir, "volt_schedules.json");
+const activeTimers = new Map();
+
+function ensureStore() {
+  fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+  if (!fs.existsSync(DATA_FILE)) {
+    fs.writeFileSync(DATA_FILE, JSON.stringify({}, null, 2), "utf8");
+  }
+}
+
+function loadStore() {
+  ensureStore();
+  try {
+    return JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+function saveStore(data) {
+  ensureStore();
+  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf8");
+}
+
+function getThreadState(store, threadID) {
+  const key = String(threadID);
+  if (!store[key]) {
+    store[key] = {
+      enabled: false,
+      message: "",
+      intervalsMs: [],
+      cursor: 0,
+      sentMessageIDs: [],
+    };
+  }
+  if (!Array.isArray(store[key].sentMessageIDs)) {
+    store[key].sentMessageIDs = [];
+  }
+  return store[key];
+}
+
+function recordSentMessage(threadID, info) {
+  const msgId = info?.messageID || info?.messageId || (typeof info === "string" ? info : null);
+  if (!msgId) return;
+
+  const store = loadStore();
+  const state = getThreadState(store, threadID);
+  state.sentMessageIDs.push(String(msgId));
+  if (state.sentMessageIDs.length > 100) {
+    state.sentMessageIDs = state.sentMessageIDs.slice(-100);
+  }
+  saveStore(store);
+}
+
+function sendVoltMessage(api, threadID, text, replyToMessageID) {
+  return new Promise((resolve) => {
+    try {
+      if (typeof api.sendMessage !== "function") return resolve(null);
+      const maybePromise = api.sendMessage(
+        text,
+        String(threadID),
+        (err, info) => {
+          if (err) return resolve(null);
+          recordSentMessage(threadID, info);
+          resolve(info || null);
+        },
+        replyToMessageID
+      );
+      if (maybePromise && typeof maybePromise.then === "function") {
+        maybePromise
+          .then((info) => {
+            recordSentMessage(threadID, info);
+            resolve(info || null);
+          })
+          .catch(() => resolve(null));
+      }
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function unsendVoltMessage(api, messageID) {
+  return new Promise((resolve) => {
+    if (typeof api.unsendMessage !== "function") return resolve(false);
+    try {
+      const maybePromise = api.unsendMessage(String(messageID), (err) => {
+        resolve(!err);
+      });
+      if (maybePromise && typeof maybePromise.then === "function") {
+        maybePromise.then(() => resolve(true)).catch(() => resolve(false));
+      }
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+function parseDurationToMs(token) {
+  if (!token) return null;
+  const match = String(token).trim().toLowerCase().match(/^(\d+(?:\.\d+)?)(s|m|h)?$/);
+  if (!match) return null;
+  const value = Number(match[1]);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const unit = match[2] || "m";
+  if (unit === "s") return Math.round(value * 1000);
+  if (unit === "h") return Math.round(value * 3600 * 1000);
+  return Math.round(value * 60 * 1000);
+}
+
+function stopThreadTimer(threadID) {
+  const key = String(threadID);
+  const current = activeTimers.get(key);
+  if (current) {
+    clearTimeout(current);
+    activeTimers.delete(key);
+  }
+}
+
+function scheduleNext(api, threadID, store) {
+  const key = String(threadID);
+  stopThreadTimer(key);
+
+  const state = store[key];
+  if (!state || !state.enabled || !state.message || !state.intervalsMs?.length) return;
+
+  const delay = state.intervalsMs[state.cursor % state.intervalsMs.length];
+  const timer = setTimeout(async () => {
+    const freshStore = loadStore();
+    const freshState = freshStore[key];
+    if (!freshState || !freshState.enabled || !freshState.message) {
+      stopThreadTimer(key);
+      return;
+    }
+
+    await sendVoltMessage(api, key, freshState.message);
+    freshState.cursor = (freshState.cursor + 1) % freshState.intervalsMs.length;
+    saveStore(freshStore);
+    scheduleNext(api, key, freshStore);
+  }, delay);
+
+  activeTimers.set(key, timer);
+}
+
+function resumeAll(api) {
+  const store = loadStore();
+  for (const [threadID, state] of Object.entries(store)) {
+    if (state?.enabled && state?.message && Array.isArray(state.intervalsMs) && state.intervalsMs.length) {
+      scheduleNext(api, threadID, store);
+    }
+  }
+}
+
+async function runCommand({ api, event, args }) {
+  const threadID = String(event.threadID);
+  const store = loadStore();
+  const state = getThreadState(store, threadID);
+
+  if (!args.length) {
+    if (state.enabled) {
+      state.enabled = false;
+      stopThreadTimer(threadID);
+      saveStore(store);
+      await sendVoltMessage(api, threadID, "تم ايقاف فولت ✅", event.messageID);
+      return;
+    }
+
+    if (!state.message) {
+      await sendVoltMessage(api, threadID, "احفظ النص أولاً عبر:\nvolt رسالة النص هنا", event.messageID);
+      return;
+    }
+
+    if (!Array.isArray(state.intervalsMs) || state.intervalsMs.length !== 4) {
+      await sendVoltMessage(api, threadID, "احفظ المؤقتات الأربع أولاً عبر:\nvolt مؤقت 10s 20s 30s 40s", event.messageID);
+      return;
+    }
+
+    state.enabled = true;
+    saveStore(store);
+    await sendVoltMessage(api, threadID, "تم تفعيل فولت ✅", event.messageID);
+    await sendVoltMessage(api, threadID, state.message);
+    state.cursor = (state.cursor + 1) % state.intervalsMs.length;
+    saveStore(store);
+    scheduleNext(api, threadID, store);
+    return;
+  }
+
+  const sub = args[0].toLowerCase();
+  if (sub === "رسالة") {
+    const msg = args.slice(1).join(" ").trim();
+    if (!msg) return;
+    state.message = msg;
+    saveStore(store);
+    await sendVoltMessage(api, threadID, "تم حفظ النص بنجاح ✅", event.messageID);
+    return;
+  }
+
+  if (sub === "مؤقت") {
+    const parts = args.slice(1);
+    if (parts.length !== 4) {
+      await sendVoltMessage(api, threadID, "اكتب 4 مؤقتات، مثال:\nvolt مؤقت 10s 20s 30s 40s", event.messageID);
+      return;
+    }
+    const parsed = parts.map(parseDurationToMs);
+    if (parsed.some((v) => v === null)) return;
+    state.intervalsMs = parsed;
+    state.cursor = 0;
+    saveStore(store);
+    if (state.enabled) scheduleNext(api, threadID, store);
+    await sendVoltMessage(api, threadID, "تم حفظ المؤقت ✅", event.messageID);
+  }
+}
+
+module.exports = {
+  name: "volt_auto",
+  resumeAll,
+  runCommand,
+  async handle({ api, event, config: cfg, botId }) {
+    if (!event || event.type !== "message_reaction" || event.reaction !== "💠") return;
+
+    const reactorId = String(event.userID || event.senderID || "");
+    if (botId && reactorId === String(botId)) return;
+    if (Array.isArray(cfg?.admins) && cfg.admins.length > 0 && !cfg.admins.includes(reactorId)) {
+      return;
+    }
+
+    const threadID = String(event.threadID || "");
+    const msgId = String(event.messageID || "");
+    if (!threadID || !msgId) return;
+
+    const store = loadStore();
+    const state = getThreadState(store, threadID);
+    if (state.sentMessageIDs.includes(msgId)) {
+      const ok = await unsendVoltMessage(api, msgId);
+      if (ok) {
+        state.sentMessageIDs = state.sentMessageIDs.filter((id) => id !== msgId);
+        saveStore(store);
+      }
+    }
+  },
+};

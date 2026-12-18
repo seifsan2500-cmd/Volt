@@ -1,0 +1,161 @@
+(function () {
+  const loginView = document.getElementById("loginView");
+  const appView = document.getElementById("appView");
+  const loginForm = document.getElementById("loginForm");
+  const passwordInput = document.getElementById("password");
+  const loginError = document.getElementById("loginError");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const refreshBtn = document.getElementById("refreshBtn");
+  const terminalBody = document.getElementById("terminalBody");
+
+  let currentLogSession = "1";
+  let pollTimer = null;
+
+  async function api(url, opts = {}) {
+    const res = await fetch(url, {
+      headers: { "Content-Type": "application/json" },
+      ...opts
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  }
+
+  function showLogin(msg = "") {
+    clearInterval(pollTimer);
+    appView?.classList.add("hidden");
+    loginView?.classList.remove("hidden");
+    if (loginError) loginError.textContent = msg;
+  }
+
+  function showApp() {
+    loginView?.classList.add("hidden");
+    appView?.classList.remove("hidden");
+    if (loginError) loginError.textContent = "";
+    refreshStatus();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(refreshStatus, 5000);
+  }
+
+  function renderSessions(targetId, sessions) {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    el.innerHTML = (sessions || []).map(s => `
+      <div class="panel-card">
+        <div class="panel-heading">
+          <h3>الجلسة ${s.id}</h3>
+          <span class="status-pill ${s.running ? "online" : ""}">${s.running ? "تعمل" : "متوقفة"}</span>
+        </div>
+        <p>ملف appState: ${s.appStateExists ? "موجود" : "غير موجود"} | PID: ${s.pid || "-"}</p>
+        <div class="quick-actions">
+          <button onclick="window.__voltAction('${s.id}','start')">تشغيل</button>
+          <button onclick="window.__voltAction('${s.id}','stop')">إيقاف</button>
+          <button onclick="window.__voltAction('${s.id}','restart')">إعادة تشغيل</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function loadLogs(id = currentLogSession) {
+    currentLogSession = id;
+    const data = await api(`/api/sessions/${id}/logs?limit=250`).catch(() => null);
+    if (!data || !terminalBody) return;
+    const lines = data.logs || [];
+    terminalBody.innerHTML = lines.length
+      ? lines.map(l => `<div>[${l.time}] [${l.stream}] ${l.text}</div>`).join("")
+      : `<div class="terminal-empty">لا توجد سجلات بعد.</div>`;
+  }
+
+  async function refreshStatus() {
+    try {
+      const data = await api("/api/status");
+      document.getElementById("onlineCount").innerHTML = `${(data.sessions || []).filter(s => s.running).length} <small>/ 3</small>`;
+      document.getElementById("messageCount").textContent = data.totals?.messages ?? 0;
+      document.getElementById("commandCount").textContent = data.totals?.commands ?? 0;
+      document.getElementById("memoryValue").innerHTML = `${data.system?.memoryMb ?? "—"} <small>MB</small>`;
+      document.getElementById("systemNode").textContent = data.system?.node || "—";
+      document.getElementById("systemPlatform").textContent = data.system?.platform || "—";
+      renderSessions("overviewSessions", data.sessions);
+      renderSessions("fullSessions", data.sessions);
+      await loadLogs(currentLogSession);
+    } catch {
+      showLogin();
+    }
+  }
+
+  window.__voltAction = async (id, action) => {
+    await api(`/api/sessions/${id}/${action}`, { method: "POST" }).catch(e => alert(e.message));
+    refreshStatus();
+  };
+
+  document.querySelectorAll(".nav-item[data-view]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const view = btn.dataset.view;
+      document.querySelectorAll(".view-section").forEach(sec => sec.classList.add("hidden"));
+      document.getElementById(`${view}View`)?.classList.remove("hidden");
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    });
+  });
+
+  document.querySelectorAll("[data-log-session]").forEach(btn => {
+    btn.addEventListener("click", () => loadLogs(btn.dataset.logSession));
+  });
+
+  document.getElementById("showPassword")?.addEventListener("click", () => {
+    passwordInput.type = passwordInput.type === "password" ? "text" : "password";
+  });
+
+  loginForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await api("/api/login", { method: "POST", body: JSON.stringify({ password: passwordInput.value }) });
+      showApp();
+    } catch (err) {
+      showLogin(err.message);
+    }
+  });
+
+  logoutBtn?.addEventListener("click", async () => {
+    await api("/api/logout", { method: "POST" }).catch(() => {});
+    showLogin();
+  });
+
+  refreshBtn?.addEventListener("click", refreshStatus);
+  document.getElementById("startAllBtn")?.addEventListener("click", async () => {
+    for (const id of ["1", "2", "3"]) await api(`/api/sessions/${id}/start`, { method: "POST" }).catch(() => {});
+    refreshStatus();
+  });
+  document.getElementById("stopAllBtn")?.addEventListener("click", async () => {
+    for (const id of ["1", "2", "3"]) await api(`/api/sessions/${id}/stop`, { method: "POST" }).catch(() => {});
+    refreshStatus();
+  });
+
+  api("/api/status").then(() => showApp()).catch(() => showLogin());
+})();
+
+/* volt-workspace-v1 */
+(function(){
+  async function req(u,o){const r=await fetch(u,{headers:{"Content-Type":"application/json"},...o});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("HTTP "+r.status));return d;}
+  let admins=[],adminsSnap=[];
+  const tagsEl=document.getElementById("adminTags"),uidEl=document.getElementById("adminUidInput"),aMsg=document.getElementById("adminMsg");
+  function renderAdmins(){if(!tagsEl)return;tagsEl.innerHTML=admins.map((id,i)=>'<span class="volt-tag">'+id+'<button type="button" data-i="'+i+'">×</button></span>').join("")||'<span class="muted">لا يوجد أدمن مضاف</span>';tagsEl.querySelectorAll("[data-i]").forEach(b=>b.addEventListener("click",()=>{admins.splice(Number(b.dataset.i),1);renderAdmins();}));}
+  async function loadAdmins(){try{const d=await req("/api/admins");admins=Array.isArray(d.admins)?d.admins.map(String):[];adminsSnap=[...admins];renderAdmins();if(aMsg)aMsg.textContent="";}catch(e){if(aMsg)aMsg.textContent=e.message;}}
+  document.getElementById("adminAddBtn")?.addEventListener("click",()=>{const v=(uidEl?.value||"").trim();if(!v)return;if(!admins.includes(v))admins.push(v);uidEl.value="";renderAdmins();});
+  document.getElementById("adminSaveBtn")?.addEventListener("click",async()=>{try{await req("/api/admins",{method:"POST",body:JSON.stringify({admins})});adminsSnap=[...admins];if(aMsg)aMsg.textContent="تم الحفظ ✓";}catch(e){if(aMsg)aMsg.textContent=e.message;}});
+  document.getElementById("adminCancelBtn")?.addEventListener("click",()=>{admins=[...adminsSnap];renderAdmins();if(aMsg)aMsg.textContent="تم إلغاء التعديلات";});
+  const cSel=document.getElementById("wsCookieSession"),cArea=document.getElementById("wsCookieArea"),cMsg=document.getElementById("wsCookieMsg");
+  let cSnap="";
+  async function loadCookie(){if(!cSel||!cArea)return;try{const d=await req("/api/cookies/"+cSel.value);cArea.value=d.content||"";cSnap=cArea.value;if(cMsg)cMsg.textContent=d.file||"";}catch(e){if(cMsg)cMsg.textContent=e.message;}}
+  cSel?.addEventListener("change",loadCookie);
+  document.getElementById("wsCookieSaveBtn")?.addEventListener("click",async()=>{try{await req("/api/cookies/"+cSel.value,{method:"POST",body:JSON.stringify({content:cArea.value})});cSnap=cArea.value;if(cMsg)cMsg.textContent="تم حفظ الكوكيز ✓";}catch(e){if(cMsg)cMsg.textContent=e.message;}});
+  document.getElementById("wsCookieCancelBtn")?.addEventListener("click",()=>{cArea.value=cSnap;if(cMsg)cMsg.textContent="تم إلغاء التعديلات";});
+  const fSel=document.getElementById("wsFileSelect"),fArea=document.getElementById("wsFileArea"),fMsg=document.getElementById("wsFileMsg");
+  let fSnap="";
+  async function loadFiles(){if(!fSel)return;try{const d=await req("/api/files");const files=d.files||[];fSel.innerHTML=files.map(p=>'<option value="'+p+'">'+p+'</option>').join("");if(files.length)await openFile(files[0]);}catch(e){if(fMsg)fMsg.textContent=e.message;}}
+  async function openFile(p){try{const d=await req("/api/files/read?path="+encodeURIComponent(p));fArea.value=d.content||"";fSnap=fArea.value;if(fMsg)fMsg.textContent=p;}catch(e){if(fMsg)fMsg.textContent=e.message;}}
+  fSel?.addEventListener("change",()=>openFile(fSel.value));
+  document.getElementById("wsFileSaveBtn")?.addEventListener("click",async()=>{try{await req("/api/files/save",{method:"POST",body:JSON.stringify({path:fSel.value,content:fArea.value})});fSnap=fArea.value;if(fMsg)fMsg.textContent="تم حفظ الملف ✓";}catch(e){if(fMsg)fMsg.textContent=e.message;}});
+  document.getElementById("wsFileCancelBtn")?.addEventListener("click",()=>{fArea.value=fSnap;if(fMsg)fMsg.textContent="تم إلغاء التعديلات";});
+  document.querySelectorAll('.nav-item[data-view="workspace"]').forEach(b=>b.addEventListener("click",()=>{loadAdmins();loadCookie();loadFiles();}));
+})();

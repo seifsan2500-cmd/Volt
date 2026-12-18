@@ -1,0 +1,122 @@
+{
+  "service": "felix-panel",
+  "online": false,
+  "pid": 13882,
+  "startedAt": "2026-12-18T19:26:54.572Z",
+  "timestamp": 1797622039937,
+  "uptimeSeconds": 25,
+  "system": {
+    "node": "v24.17.0",
+    "platform": "Linux 4.19.191-g3be02398320a-dirty",
+    "architecture": "arm64",
+    "cpuModel": "غير معروف",
+    "logicalCores": 8,
+    "loadAverage": [
+      32.3,
+      31.88,
+      29.92
+    ],
+    "memoryMb": 52,
+    "totalMemoryMb": 3735,
+    "systemUptimeSeconds": 2431,
+    "uptimeSeconds": 25,
+    "protectionLayers": [
+      {
+        "id": "password",
+        "name": "كلمة مرور قوية",
+        "enabled": true
+      },
+      {
+        "id": "session",
+        "name": "جلسة دخول عشوائية",
+        "enabled": true
+      },
+      {
+        "id": "bruteforce",
+        "name": "تقييد محاولات الدخول",
+        "enabled": true
+      },
+      {
+        "id": "cookie",
+        "name": "HttpOnly + SameSite",
+        "enabled": true
+      },
+      {
+        "id": "headers",
+        "name": "رؤوس أمان HTTP",
+        "enabled": true
+      },
+      {
+        "id": "csp",
+        "name": "سياسة CSP للواجهة",
+        "enabled": true
+      },
+      {
+        "id": "bodylimit",
+        "name": "حد حجم الطلبات",
+        "enabled": true
+      },
+      {
+        "id": "path",
+        "name": "منع اجتياز مسارات الملفات",
+        "enabled": true
+      },
+      {
+        "id": "csrf",
+        "name": "حماية CSRF",
+        "enabled": true
+      },
+      {
+        "id": "reqtimeout",
+        "name": "مهلة الطلبات",
+        "enabled": true
+      },
+      {
+        "id": "recovery",
+        "name": "استعادة بعد الأعطال",
+        "enabled": true
+      }
+    ]
+  },
+  "sessions": [
+    {
+      "id": "1",
+      "running": false,
+      "stopping": false,
+      "uptimeSeconds": 0,
+      "startedAt": null,
+      "stats": {
+        "messages": 0,
+        "commands": 0,
+        "groups": 0,
+        "users": 0
+      }
+    },
+    {
+      "id": "2",
+      "running": false,
+      "stopping": false,
+      "uptimeSeconds": 0,
+      "startedAt": null,
+      "stats": {
+        "messages": 0,
+        "commands": 0,
+        "groups": 0,
+        "users": 0
+      }
+    },
+    {
+      "id": "3",
+      "running": false,
+      "stopping": false,
+      "uptimeSeconds": 0,
+      "startedAt": null,
+      "stats": {
+        "messages": 0,
+        "commands": 0,
+        "groups": 0,
+        "users": 0
+      }
+    }
+  ]
+}
