@@ -102,7 +102,10 @@
   });
 
   document.querySelectorAll("[data-log-session]").forEach(btn => {
-    btn.addEventListener("click", () => loadLogs(btn.dataset.logSession));
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-log-session]").forEach(b => b.classList.toggle("active", b === btn));
+      loadLogs(btn.dataset.logSession);
+    });
   });
 
   document.getElementById("showPassword")?.addEventListener("click", () => {

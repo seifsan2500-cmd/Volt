@@ -43,7 +43,7 @@ function loadEvents() {
   return list;
 }
 
-function startSession({ name, appState, dataDir, prefix, admins, onReady }) {
+function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail }) {
   const sessionName = String(name || "default").trim() || "default";
   const resolvedDataDir =
     dataDir || path.join(baseConfig.sessionsDir, sessionName);
@@ -65,6 +65,7 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady }) {
   login({ appState }, sessionConfig.listenOptions, (err, api) => {
     if (err) {
       console.error(`[جلسة ${sessionName}] فشل تسجيل الدخول:`, err?.message || err);
+      if (typeof onFail === "function") onFail(err);
       return;
     }
 

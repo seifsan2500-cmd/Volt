@@ -87,21 +87,33 @@ function discoverSessions() {
   return sessions;
 }
 
-const sessions = discoverSessions();
-const activeSessions = new Map();
+const childId = process.env.FELIX_SESSION_ID;
 
-for (const s of sessions) {
+if (childId) {
+  // Child mode: spawned by the panel to run exactly one session.
+  const stateFile = process.env.FELIX_APPSTATE_FILE;
+  const appState = readJsonFileSafe(stateFile);
+  if (!Array.isArray(appState) || !appState.length) {
+    console.error(`[جلسة ${childId}] ملف الكوكيز فارغ أو غير صالح: ${stateFile}`);
+    process.exit(3);
+  }
+  const dataDir = path.join(process.env.FELIX_DATA_DIR || config.baseDataDir, "sessions", `acc${childId}`);
+  let ready = false;
+  const failBeforeReady = (err) => {
+    if (ready) return;
+    console.error(`[جلسة ${childId}] فشل تسجيل الدخول:`, err?.message || err);
+    process.exit(3);
+  };
+  process.on("unhandledRejection", failBeforeReady);
+  process.on("uncaughtException", failBeforeReady);
   startSession({
-    ...s,
-    onReady(info) {
-      activeSessions.set(s.name, info);
-    },
+    onReady() { ready = true; },
+    name: `acc${childId}`,
+    appState,
+    dataDir,
+    onFail() { process.exit(3); },
   });
-}
-
-if (typeof startPanel === "function") {
-  startPanel({
-    botId: sessions.map((s) => s.name).join(", "),
-    sessions: activeSessions,
-  });
+} else {
+  // Main mode: the panel is the only thing started; it spawns one child per session.
+  if (typeof startPanel === "function") startPanel();
 }
