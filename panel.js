@@ -334,6 +334,7 @@ function startSession(id) {
       ...process.env,
       FELIX_SESSION_ID: id,
       FELIX_DATA_DIR: DATA_DIR,
+      FELIX_APPSTATE_FILE: appStatePath,
       DATA_DIR
     },
     stdio: ["ignore", "pipe", "pipe", "ipc"],
