@@ -43,6 +43,20 @@ function loadEvents() {
   return list;
 }
 
+function normalizeAppState(raw) {
+  let list = raw;
+  if (list && !Array.isArray(list) && Array.isArray(list.cookies)) list = list.cookies;
+  if (!Array.isArray(list)) return list;
+  return list
+    .map((c) => ({
+      key: String(c?.key ?? c?.name ?? "").trim(),
+      value: String(c?.value ?? "").trim(),
+      domain: c?.domain || ".facebook.com",
+      path: c?.path || "/",
+    }))
+    .filter((c) => c.key && c.value);
+}
+
 function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail }) {
   const sessionName = String(name || "default").trim() || "default";
   const resolvedDataDir =
@@ -62,7 +76,8 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
   loadCommands(commands);
   const events = loadEvents();
 
-  login({ appState }, sessionConfig.listenOptions, (err, api) => {
+  const cookies = normalizeAppState(appState);
+  login({ appstate: cookies, debug: false }, (err, api) => {
     if (err) {
       console.error(`[جلسة ${sessionName}] فشل تسجيل الدخول:`, err?.message || err);
       if (typeof onFail === "function") onFail(err);

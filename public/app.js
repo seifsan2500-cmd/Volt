@@ -37,6 +37,12 @@
     pollTimer = setInterval(refreshStatus, 5000);
   }
 
+  function fmtUptime(sec) {
+    sec = Math.max(0, Math.floor(Number(sec) || 0));
+    const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    return [d ? d + "ي" : "", d || h ? h + "س" : "", d || h || m ? m + "د" : "", s + "ث"].filter(Boolean).join(" ");
+  }
+
   function renderSessions(targetId, sessions) {
     const el = document.getElementById(targetId);
     if (!el) return;
@@ -44,9 +50,10 @@
       <div class="panel-card">
         <div class="panel-heading">
           <h3>الجلسة ${s.id}</h3>
-          <span class="status-pill ${s.running ? "online" : ""}">${s.running ? "تعمل" : "متوقفة"}</span>
+          <span class="status-pill ${s.ready ? "online" : ""}">${s.ready ? "تعمل" : (s.running ? "جاري الاتصال..." : "متوقفة")}</span>
         </div>
         <p>ملف appState: ${s.appStateExists ? "موجود" : "غير موجود"} | PID: ${s.pid || "-"}</p>
+        <p class="bot-uptime">⏱ أبتايم البوت: <b>${s.ready ? fmtUptime(s.uptimeSeconds) : "—"}</b>${s.botId ? ` | ID: ${s.botId}` : ""}</p>
         <div class="quick-actions">
           <button onclick="window.__voltAction('${s.id}','start')">تشغيل</button>
           <button onclick="window.__voltAction('${s.id}','stop')">إيقاف</button>
@@ -69,7 +76,7 @@
   async function refreshStatus() {
     try {
       const data = await api("/api/status");
-      document.getElementById("onlineCount").innerHTML = `${(data.sessions || []).filter(s => s.running).length} <small>/ 3</small>`;
+      document.getElementById("onlineCount").innerHTML = `${(data.sessions || []).filter(s => s.ready).length} <small>/ 3</small>`;
       document.getElementById("messageCount").textContent = data.totals?.messages ?? 0;
       document.getElementById("commandCount").textContent = data.totals?.commands ?? 0;
       document.getElementById("memoryValue").innerHTML = `${data.system?.memoryMb ?? "—"} <small>MB</small>`;
