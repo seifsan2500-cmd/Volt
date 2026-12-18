@@ -107,7 +107,10 @@ if (childId) {
   process.on("unhandledRejection", failBeforeReady);
   process.on("uncaughtException", failBeforeReady);
   startSession({
-    onReady() { ready = true; },
+    onReady(info) {
+      ready = true;
+      if (typeof process.send === "function") process.send({ type: "session:ready", botId: String(info?.botId || "") });
+    },
     name: `acc${childId}`,
     appState,
     dataDir,

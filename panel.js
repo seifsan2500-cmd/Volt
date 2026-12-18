@@ -165,9 +165,11 @@ function getStatus(id) {
     running: isRunning,
     stopping: Boolean(isRunning && child.killed),
     pid: isRunning ? child.pid : null,
-    botId: isRunning ? String(diskStatus.botId || "") : "",
+    botId: isRunning ? String(child.botId || diskStatus.botId || "") : "",
+    ready: Boolean(isRunning && child.readyMs),
     startedAt,
-    uptimeSeconds: isRunning ? Math.max(0, Math.floor((Date.now() - child.startedMs) / 1000)) : 0,
+    uptimeSeconds: isRunning && child.readyMs ? Math.max(0, Math.floor((Date.now() - child.readyMs) / 1000)) : 0,
+    processSeconds: isRunning ? Math.max(0, Math.floor((Date.now() - child.startedMs) / 1000)) : 0,
     appStateExists: fs.existsSync(paths.appState),
     stats,
     recentLogs: (output.get(id) || []).slice(-4)
@@ -341,6 +343,12 @@ function startSession(id) {
     windowsHide: true
   });
   child.on("message", msg => {
+    if (msg && msg.type === "session:ready") {
+      child.readyMs = Date.now();
+      child.botId = String(msg.botId || "");
+      pushLog(id, "panel", `الجلسة ${id} متصلة (ID ${child.botId || "?"}).`);
+      return;
+    }
     if (msg && msg.type === "remote:event" && msg.threadID && msg.message) {
       addRemoteMessage(id, msg.threadID, msg.message);
       return;
