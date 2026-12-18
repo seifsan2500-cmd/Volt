@@ -4,21 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c0c0c">
-  <title>EDWIN × MANUEL — Control Center</title>
+  <title>EDWIN × VOLT — Control Center</title>
   <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
   <div id="loginView" class="login-shell">
     <div class="login-art">
       <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-      <div class="login-emblem" aria-hidden="true"><span>M</span></div>
-      <div class="login-wordmark">EDWIN <i>×</i> MANUEL<span>CONTROL CENTER</span></div>
+      <div class="login-emblem" aria-hidden="true"><span>V</span></div>
+      <div class="login-wordmark">EDWIN <i>×</i> VOLT<span>CONTROL CENTER</span></div>
       <p>بوابة إدارة جلسات Messenger</p>
       <div class="login-foot"><i></i> SECURE ACCESS · THREE SESSION SYSTEM</div>
     </div>
     <form id="loginForm" class="login-card">
-      <div class="eyebrow">MANUEL / PRIVATE CONTROL PANEL</div>
-      <h1>مرحباً بك في <span class="login-accent">MANUEL</span></h1>
+      <div class="eyebrow">VOLT / PRIVATE CONTROL PANEL</div>
+      <h1>مرحباً بك في <span class="login-accent">VOLT</span></h1>
       <p class="muted">أدخل كلمة مرور اللوحة للمتابعة إلى مركز التحكم.</p>
       <label for="password">كلمة مرور اللوحة</label>
       <div class="password-wrap"><input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required><button type="button" id="showPassword" aria-label="إظهار كلمة المرور">◉</button></div>
@@ -30,7 +30,7 @@
 
   <div id="appView" class="app-shell hidden">
     <aside class="sidebar">
-      <div class="brand-row"><div class="brand-mark"><span>M</span></div><div><strong>EDWIN · MANUEL</strong><small>CONTROL CENTER</small></div></div>
+      <div class="brand-row"><div class="brand-mark"><span>V</span></div><div><strong>EDWIN · VOLT</strong><small>CONTROL CENTER</small></div></div>
       <div class="side-label">القائمة الرئيسية</div>
       <nav class="side-nav">
         <button class="nav-item active" data-view="overview"><span class="nav-icon">▦</span> نظرة عامة</button>
@@ -45,13 +45,13 @@
       <div class="side-bottom">
         <div class="server-mini"><span class="pulse-dot"></span><div><b>النظام متصل</b><small>لوحة التحكم تعمل</small></div></div>
         <button id="logoutBtn" class="logout-btn"><span>↪</span> تسجيل الخروج</button>
-        <div class="side-version">MANUEL PANEL <span>v2.0.0</span></div>
+        <div class="side-version">VOLT PANEL <span>v2.0.0</span></div>
       </div>
     </aside>
 
     <main class="main-area">
       <header class="topbar">
-        <div class="breadcrumbs"><span>EDWIN · MANUEL</span><i>/</i><b id="crumbTitle">نظرة عامة</b></div>
+        <div class="breadcrumbs"><span>EDWIN · VOLT</span><i>/</i><b id="crumbTitle">نظرة عامة</b></div>
         <div class="top-actions"><div class="top-live"><span class="pulse-dot"></span> LIVE SYSTEM</div><div class="top-date" id="topDate">--</div><div class="profile-chip"><span class="profile-avatar">E</span><div><b>المدير</b><small>Administrator</small></div></div></div>
       </header>
 
@@ -81,7 +81,7 @@
       </section>
 
       <section id="messengerView" class="view-section hidden">
-        <div class="hero-heading"><div><div class="eyebrow">MESSENGER / LIVE CHAT</div><h1>ماسنجر <span>MANUEL</span></h1><p>تحدث من حساب البوت: ردّ، احذف رسائلك، أرسل صوراً، وغيّر اسم المجموعة والكنيات.</p></div>
+        <div class="hero-heading"><div><div class="eyebrow">MESSENGER / LIVE CHAT</div><h1>ماسنجر <span>VOLT</span></h1><p>تحدث من حساب البوت: ردّ، احذف رسائلك، أرسل صوراً، وغيّر اسم المجموعة والكنيات.</p></div>
           <select id="msgSession" class="remote-select"><option value="1">الجلسة 1</option><option value="2">الجلسة 2</option><option value="3">الجلسة 3</option></select></div>
         <div class="chat-shell">
           <aside class="chat-side"><select id="chatFilter" class="remote-select"><option value="all">كل المحادثات</option><option value="private">الخاص</option><option value="group">القروبات</option><option value="pending">طلبات المراسلة</option><option value="archived">الأرشيف</option></select><div class="chat-list" id="chatList"><div class="muted chat-empty">جارٍ التحميل…</div></div></aside>
@@ -113,7 +113,7 @@
       </section>
 
       <section id="musicView" class="view-section hidden">
-        <div class="hero-heading"><div><div class="eyebrow">MANUEL MUSIC / AUDIO DELIVERY</div><h1>مركز <span>الموسيقى</span></h1><p>فحص بيئة البحث وتحويل الصوت قبل استخدام أمر الأغنية في ماسنجر.</p></div><button class="ghost-btn" id="refreshMusicBtn"><span>⟳</span> فحص المتطلبات</button></div>
+        <div class="hero-heading"><div><div class="eyebrow">VOLT MUSIC / AUDIO DELIVERY</div><h1>مركز <span>الموسيقى</span></h1><p>فحص بيئة البحث وتحويل الصوت قبل استخدام أمر الأغنية في ماسنجر.</p></div><button class="ghost-btn" id="refreshMusicBtn"><span>⟳</span> فحص المتطلبات</button></div>
         <div class="music-status-grid">
           <article class="panel-card music-status-card"><div class="music-status-head"><span>مكتبة البحث</span><b id="musicSearchStatus" class="status-pill">جارٍ الفحص</b></div><p id="musicSearchVersion">yt-search</p></article>
           <article class="panel-card music-status-card"><div class="music-status-head"><span>yt-dlp</span><b id="musicYtdlpStatus" class="status-pill">جارٍ الفحص</b></div><p id="musicYtdlpVersion">—</p></article>
@@ -123,7 +123,7 @@
           <div class="panel-heading"><div><span class="heading-mark purple">♫</span><div><h3>أمر الأغنية</h3><small>إرسال ملف صوتي داخل المحادثة</small></div></div><span id="musicReadyBadge" class="status-pill">جارٍ الفحص</span></div>
           <div class="music-command-line"><code>/mu Faded Alan Walker</code><button class="copy-music-command" data-copy="/mu Faded Alan Walker">نسخ الأمر</button></div>
           <div class="music-command-line"><code>/أغنية اسم الفنان والأغنية</code><button class="copy-music-command" data-copy="/أغنية اسم الفنان والأغنية">نسخ الأمر</button></div>
-          <p>يبحث MANUEL في YouTube، يختار نتيجة لا تتجاوز 8 دقائق، يحوّلها إلى MP3، ثم يرسلها كمرفق صوتي. الحد الأقصى للملف 19 ميغابايت. عند تعذر التحويل يرسل رابط النتيجة بدل ترك الأمر بلا رد.</p>
+          <p>يبحث VOLT في YouTube، يختار نتيجة لا تتجاوز 8 دقائق، يحوّلها إلى MP3، ثم يرسلها كمرفق صوتي. الحد الأقصى للملف 19 ميغابايت. عند تعذر التحويل يرسل رابط النتيجة بدل ترك الأمر بلا رد.</p>
           <div class="field-hint">يعتمد التشغيل الكامل على تثبيت yt-dlp وFFmpeg في صورة Docker. يتم حذف ملفات الصوت المؤقتة بعد محاولة الإرسال.</div>
         </article>
       </section>
@@ -134,7 +134,7 @@
         <div class="terminal-panel"><div class="terminal-top"><div class="terminal-lights"><i></i><i></i><i></i></div><span id="terminalTitle">SESSION 01 / OUTPUT</span><button id="copyLogsBtn">نسخ السجل ⧉</button></div><div class="terminal-body" id="terminalBody"><div class="terminal-empty">لا توجد سجلات بعد. شغّل الجلسة لعرض المخرجات.</div></div></div>
       </section>
 
-      <footer class="page-footer"><span>EDWIN · MANUEL CONTROL CENTER</span><span>THREE SESSIONS · ONE CONTROL CENTER <i>✦</i></span></footer>
+      <footer class="page-footer"><span>EDWIN · VOLT CONTROL CENTER</span><span>THREE SESSIONS · ONE CONTROL CENTER <i>✦</i></span></footer>
     
       <section id="workspaceView" class="view-section hidden">
         <div class="hero-heading">

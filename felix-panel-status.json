@@ -1,25 +1,25 @@
 {
   "service": "felix-panel",
-  "online": false,
-  "pid": 13882,
-  "startedAt": "2026-12-18T19:26:54.572Z",
-  "timestamp": 1797622039937,
-  "uptimeSeconds": 25,
+  "online": true,
+  "pid": 480,
+  "startedAt": "2026-12-18T23:25:11.750Z",
+  "timestamp": 1797636360129,
+  "uptimeSeconds": 48,
   "system": {
-    "node": "v24.17.0",
-    "platform": "Linux 4.19.191-g3be02398320a-dirty",
-    "architecture": "arm64",
-    "cpuModel": "غير معروف",
-    "logicalCores": 8,
+    "node": "v26.15.0",
+    "platform": "Linux 6.18.60-railway",
+    "architecture": "x64",
+    "cpuModel": "AMD EPYC 9655P 96-Core Processor",
+    "logicalCores": 2,
     "loadAverage": [
-      32.3,
-      31.88,
-      29.92
+      0.35,
+      0.21,
+      0.08
     ],
-    "memoryMb": 52,
-    "totalMemoryMb": 3735,
-    "systemUptimeSeconds": 2431,
-    "uptimeSeconds": 25,
+    "memoryMb": 64,
+    "totalMemoryMb": 1235,
+    "systemUptimeSeconds": 19192,
+    "uptimeSeconds": 48,
     "protectionLayers": [
       {
         "id": "password",

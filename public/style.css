@@ -176,3 +176,22 @@ body{background:var(--bg);color:var(--ink)}
 .volt-tag button{background:none;border:0;color:var(--bad);font-weight:800;padding:0}
 .volt-cancel-btn{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:10px 16px;font-weight:700}
 .volt-editor{width:100%;min-height:300px;background:#090c12;color:#eef3ff;border:1px solid var(--line);border-radius:14px;padding:14px;font:12px/1.7 var(--latin);direction:ltr;text-align:left;outline:0;resize:vertical}
+
+/* VOLT red & black theme */
+:root{--bg:#0a0a0a;--card:#141414;--ink:#f5f5f5;--ink2:#d6d6d6;--muted:#9a8a8a;--line:#2e1a1a;--soft:#1c1010;--dark:#050505;--dark2:#140808;--accent:#e10600;--accent-ink:#fff;--ok:#3ecf8e;--bad:#ff3b30}
+body{background:var(--bg);color:var(--ink)}
+.login-art,.hero-heading{background:linear-gradient(120deg,#3a0000,#050505)!important}
+.login-emblem{border-color:var(--accent)}.login-accent,.hero-heading h1 span,.login-wordmark i{color:var(--accent)!important}
+.sidebar,.side-nav{background:#050505!important;border-color:#3a0000!important}
+.nav-item,.logout-btn{color:#d6d6d6}.nav-item:hover{background:#2a0808;color:#fff}
+.nav-item.active,.primary-btn,.btn-accept,.action-btn.start,.log-tabs button.active,.chat-item.active,.tool-btn:hover,.ghost-btn:hover,.bubble.me,.session-avatar,.session-avatar.second,.brand-mark,.metric-icon,.heading-mark,.quick-symbol,.toast{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
+.primary-btn:hover{background:#a30400!important}
+.metric-card,.session-card,.panel-card,.friend-row,.chat-shell,.modal-card,.chat-head,.bubble,.msg-actions,.log-tabs,.server-mini,.chat-item,.action-btn,.tool-btn,.modal-close,.remote-select,.hero-heading .remote-select{background:var(--card)!important;color:var(--ink)!important;border-color:#3a1212!important}
+.session-card{border-top:3px solid var(--accent)!important}
+.ghost-btn{border-color:var(--accent);color:#fff}
+.terminal-panel{background:#000!important}
+.switch input:checked+i{background:var(--accent)}
+.action-btn.stop{color:var(--bad)!important;border-color:var(--bad)!important}
+.chat-item:hover{background:#2a0808!important}
+.modal-secondary{background:var(--soft)!important;color:var(--ink)!important}
+input,textarea,select{background:#0f0f0f;color:#f5f5f5;border-color:#3a1212}
