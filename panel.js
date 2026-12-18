@@ -578,7 +578,7 @@ async function handle(req, res) {
       }
     }
     if (pathname === "/api/files" && req.method === "GET") {
-      const skip = new Set(["node_modules", ".git", ".backups"]);
+      const skip = new Set(["node_modules", ".git", ".backups", ".railway"]);
       const out = [];
       const walk = (dir, prefix = "") => {
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -592,7 +592,7 @@ async function handle(req, res) {
       return sendJson(res, 200, { files: out.sort() });
     }
     if (pathname === "/api/files/read" && req.method === "GET") {
-      const rel = String((urlObj && urlObj.searchParams ? urlObj.searchParams.get("path") : "") || "");
+      const rel = String(url.searchParams.get("path") || "");
       const cleaned = rel.replace(/^\/+/, "");
       const rootAbs = path.resolve(process.cwd());
       const target = path.resolve(rootAbs, cleaned);
