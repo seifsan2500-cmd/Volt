@@ -75,6 +75,9 @@
       document.getElementById("memoryValue").innerHTML = `${data.system?.memoryMb ?? "—"} <small>MB</small>`;
       document.getElementById("systemNode").textContent = data.system?.node || "—";
       document.getElementById("systemPlatform").textContent = data.system?.platform || "—";
+      const up = Number(data.system?.uptimeSeconds);
+      const upEl = document.getElementById("panelUptime");
+      if (upEl) upEl.textContent = Number.isFinite(up) ? `${Math.floor(up / 3600)}س ${Math.floor(up % 3600 / 60)}د ${up % 60}ث` : "—";
       renderSessions("overviewSessions", data.sessions);
       renderSessions("fullSessions", data.sessions);
       await loadLogs(currentLogSession);
