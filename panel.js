@@ -562,6 +562,74 @@ async function handle(req, res) {
     return sendJson(res, 200, { sessions, totals, system: panel.system, panel });
   }
 
+    if (pathname === "/api/admins") {
+      const adminFile = path.join(DATA_DIR, "admins.json");
+      if (req.method === "GET") {
+        let admins = [];
+        try { admins = JSON.parse(fs.readFileSync(adminFile, "utf8")); } catch {}
+        return sendJson(res, 200, { admins: Array.isArray(admins) ? admins : [] });
+      }
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        const list = Array.isArray(body.admins) ? body.admins.map(String).map(s => s.trim()).filter(Boolean) : [];
+        fs.mkdirSync(path.dirname(adminFile), { recursive: true });
+        fs.writeFileSync(adminFile, JSON.stringify([...new Set(list)], null, 2), "utf8");
+        return sendJson(res, 200, { ok: true, admins: [...new Set(list)] });
+      }
+    }
+    if (pathname === "/api/files" && req.method === "GET") {
+      const skip = new Set(["node_modules", ".git", ".backups"]);
+      const out = [];
+      const walk = (dir, prefix = "") => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          if (skip.has(entry.name)) continue;
+          const rel = prefix ? prefix + "/" + entry.name : entry.name;
+          if (entry.isDirectory()) walk(path.join(dir, entry.name), rel);
+          else out.push(rel);
+        }
+      };
+      walk(process.cwd());
+      return sendJson(res, 200, { files: out.sort() });
+    }
+    if (pathname === "/api/files/read" && req.method === "GET") {
+      const rel = String((urlObj && urlObj.searchParams ? urlObj.searchParams.get("path") : "") || "");
+      const cleaned = rel.replace(/^\/+/, "");
+      const rootAbs = path.resolve(process.cwd());
+      const target = path.resolve(rootAbs, cleaned);
+      if (target !== rootAbs && !target.startsWith(rootAbs + path.sep)) return sendJson(res, 400, { error: "مسار غير صالح" });
+      if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) return sendJson(res, 404, { error: "الملف غير موجود" });
+      return sendJson(res, 200, { path: rel, content: fs.readFileSync(target, "utf8") });
+    }
+    if (pathname === "/api/files/save" && req.method === "POST") {
+      const body = await readBody(req);
+      const rel = String(body.path || "");
+      const cleaned = rel.replace(/^\/+/, "");
+      const rootAbs = path.resolve(process.cwd());
+      const target = path.resolve(rootAbs, cleaned);
+      if (target !== rootAbs && !target.startsWith(rootAbs + path.sep)) return sendJson(res, 400, { error: "مسار غير صالح" });
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, String(body.content ?? ""), "utf8");
+      return sendJson(res, 200, { ok: true, path: rel });
+    }
+    const cookieMatch = pathname.match(/^\/api\/cookies\/([123])$/);
+    if (cookieMatch) {
+      const id = cookieMatch[1];
+      const file = sessionPaths(id).appState;
+      if (req.method === "GET") {
+        const content = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+        return sendJson(res, 200, { id, file: path.relative(DATA_DIR, file), content });
+      }
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        const raw = String(body.content ?? "").trim();
+        if (raw) { try { JSON.parse(raw); } catch { return sendJson(res, 400, { error: "JSON غير صالح" }); } }
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, raw, { encoding: "utf8", mode: 0o600 });
+        return sendJson(res, 200, { ok: true, file: path.relative(DATA_DIR, file) });
+      }
+    }
+
+
   if (pathname.startsWith("/api/remote/")) {
     const action = pathname.slice("/api/remote/".length);
     const q = url.searchParams;
@@ -613,75 +681,7 @@ async function handle(req, res) {
         if (target.protocol !== "https:" || !/(^|\.)(fbcdn\.net|facebook\.com|fbsbx\.com)$/i.test(target.hostname)) return sendJson(res, 400, { error: "مصدر الصورة غير مسموح." });
         const upstream = await fetch(target, { signal: AbortSignal.timeout(15000) });
         const type = String(upstream.headers.get("content-type") || "");
-        if (!upstream.ok || !type.startsWith("image/")) return 
-    if (pathname === "/api/admins") {
-      const adminFile = path.join(process.cwd(), "config", "admins.json");
-      if (req.method === "GET") {
-        let admins = [];
-        try { admins = JSON.parse(fs.readFileSync(adminFile, "utf8")); } catch {}
-        return sendJson(res, 200, { admins: Array.isArray(admins) ? admins : [] });
-      }
-      if (req.method === "POST") {
-        const body = await readBody(req);
-        const list = Array.isArray(body.admins) ? body.admins.map(String).map(s => s.trim()).filter(Boolean) : [];
-        fs.mkdirSync(path.dirname(adminFile), { recursive: true });
-        fs.writeFileSync(adminFile, JSON.stringify([...new Set(list)], null, 2), "utf8");
-        return sendJson(res, 200, { ok: true, admins: [...new Set(list)] });
-      }
-    }
-    if (pathname === "/api/files" && req.method === "GET") {
-      const skip = new Set(["node_modules", ".git", ".backups"]);
-      const out = [];
-      const walk = (dir, prefix = "") => {
-        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-          if (skip.has(entry.name)) continue;
-          const rel = prefix ? prefix + "/" + entry.name : entry.name;
-          if (entry.isDirectory()) walk(path.join(dir, entry.name), rel);
-          else out.push(rel);
-        }
-      };
-      walk(process.cwd());
-      return sendJson(res, 200, { files: out.sort() });
-    }
-    if (pathname === "/api/files/read" && req.method === "GET") {
-      const rel = String((urlObj && urlObj.searchParams ? urlObj.searchParams.get("path") : "") || "");
-      const cleaned = rel.replace(/^\/+/, "");
-      const rootAbs = path.resolve(process.cwd());
-      const target = path.resolve(rootAbs, cleaned);
-      if (target !== rootAbs && !target.startsWith(rootAbs + path.sep)) return sendJson(res, 400, { error: "مسار غير صالح" });
-      if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) return sendJson(res, 404, { error: "الملف غير موجود" });
-      return sendJson(res, 200, { path: rel, content: fs.readFileSync(target, "utf8") });
-    }
-    if (pathname === "/api/files/save" && req.method === "POST") {
-      const body = await readBody(req);
-      const rel = String(body.path || "");
-      const cleaned = rel.replace(/^\/+/, "");
-      const rootAbs = path.resolve(process.cwd());
-      const target = path.resolve(rootAbs, cleaned);
-      if (target !== rootAbs && !target.startsWith(rootAbs + path.sep)) return sendJson(res, 400, { error: "مسار غير صالح" });
-      fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, String(body.content ?? ""), "utf8");
-      return sendJson(res, 200, { ok: true, path: rel });
-    }
-    const cookieMatch = pathname.match(/^\/api\/cookies\/([123])$/);
-    if (cookieMatch) {
-      const id = cookieMatch[1];
-      const file = path.join(process.cwd(), "sessions", id, "appState.json");
-      if (req.method === "GET") {
-        const content = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
-        return sendJson(res, 200, { id, file: "sessions/" + id + "/appState.json", content });
-      }
-      if (req.method === "POST") {
-        const body = await readBody(req);
-        const raw = String(body.content ?? "").trim();
-        if (raw) { try { JSON.parse(raw); } catch { return sendJson(res, 400, { error: "JSON غير صالح" }); } }
-        fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, raw, "utf8");
-        return sendJson(res, 200, { ok: true, file: "sessions/" + id + "/appState.json" });
-      }
-    }
-
-    sendJson(res, 404, { error: "الصورة غير متاحة." });
+        if (!upstream.ok || !type.startsWith("image/")) return sendJson(res, 404, { error: "الصورة غير متاحة." });
         const buffer = Buffer.from(await upstream.arrayBuffer());
         if (buffer.length > 8 * 1024 * 1024) return sendJson(res, 400, { error: "الصورة كبيرة." });
         res.writeHead(200, { "Content-Type": type, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" });
