@@ -35,11 +35,11 @@ module.exports = {
 
     if (rawBody.startsWith(prefix)) {
       usedPrefix = true;
-      const parts = rawBody.slice(prefix.length).trim().split(/\\s+/);
+      const parts = rawBody.slice(prefix.length).trim().split(/\s+/);
       cmdName = (parts.shift() || "").toLowerCase();
       args = parts;
     } else {
-      const parts = rawBody.split(/\\s+/);
+      const parts = rawBody.split(/\s+/);
       cmdName = (parts.shift() || "").toLowerCase();
       args = parts;
     }
