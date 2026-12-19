@@ -3,8 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 if (process.env.FELIX_SESSION_ID) {
-  const _p = require("path");
-  process.env.SESSION_DATA_DIR = _p.join(process.env.FELIX_DATA_DIR || process.env.DATA_DIR || __dirname, "sessions", `acc${process.env.FELIX_SESSION_ID}`);
+  process.env.SESSION_DATA_DIR = path.join(process.env.FELIX_DATA_DIR || process.env.DATA_DIR || __dirname, "sessions", `acc${process.env.FELIX_SESSION_ID}`);
 }
 const config = require("./config");
 const { startSession } = require("./session_runner");
@@ -19,22 +18,27 @@ process.on("unhandledRejection", (err) => {
 
 function readJsonFileSafe(filePath) {
   try {
-    if (!fs.existsSync(filePath)) return null;
+    if (!filePath || !fs.existsSync(filePath)) return null;
     return JSON.parse(fs.readFileSync(filePath, "utf8"));
   } catch {
     return null;
   }
 }
 
+function isUsableAppState(value) {
+  return (Array.isArray(value) && value.length > 0) ||
+    (value && typeof value === "object" && !Array.isArray(value) &&
+      ((Array.isArray(value.cookies) && value.cookies.length > 0) || Object.keys(value).length > 0));
+}
+
 function discoverSessions() {
   const sessions = [];
 
-  // 1) من متغير SESSIONS_JSON (مناسب لـ Railway)
   if (process.env.SESSIONS_JSON) {
     const parsed = JSON.parse(process.env.SESSIONS_JSON);
     if (Array.isArray(parsed)) {
       for (const s of parsed) {
-        if (!s?.name || !Array.isArray(s?.appState) || !s.appState.length) continue;
+        if (!s?.name || !isUsableAppState(s?.appState)) continue;
         sessions.push({
           name: String(s.name).trim(),
           appState: s.appState,
@@ -46,59 +50,42 @@ function discoverSessions() {
     }
   }
 
-  // 2) من مجلدات data/sessions/<name>/VoltState.json
   if (fs.existsSync(config.sessionsDir)) {
     for (const entry of fs.readdirSync(config.sessionsDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
       const name = entry.name;
       if (sessions.some((x) => x.name === name)) continue;
-
       const statePath = path.join(config.sessionsDir, name, "VoltState.json");
       const appState = readJsonFileSafe(statePath);
-      if (Array.isArray(appState) && appState.length) {
-        sessions.push({
-          name,
-          appState,
-          dataDir: path.join(config.sessionsDir, name),
-        });
+      if (isUsableAppState(appState)) {
+        sessions.push({ name, appState, dataDir: path.join(config.sessionsDir, name) });
       }
     }
   }
 
-  // 3) fallback للجلسة المفردة التقليدية
   if (!sessions.length) {
     let appState = null;
     if (process.env.APPSTATE_JSON) {
       const parsed = JSON.parse(process.env.APPSTATE_JSON);
-      if (Array.isArray(parsed) && parsed.length) appState = parsed;
+      if (isUsableAppState(parsed)) appState = parsed;
     }
     if (!appState) {
-      const fullPath = path.join(__dirname, config.appStatePath);
-      const parsed = readJsonFileSafe(fullPath);
-      if (Array.isArray(parsed) && parsed.length) appState = parsed;
+      const parsed = readJsonFileSafe(path.join(__dirname, config.appStatePath));
+      if (isUsableAppState(parsed)) appState = parsed;
     }
-    if (!appState) {
-      throw new Error("لم يتم العثور على أي جلسة صالحة (SESSIONS_JSON أو APPSTATE_JSON أو VoltState.json).");
-    }
-
-    sessions.push({
-      name: config.sessionName,
-      appState,
-      dataDir: config.dataDir,
-    });
+    if (!appState) throw new Error("لم يتم العثور على أي جلسة صالحة (SESSIONS_JSON أو APPSTATE_JSON أو VoltState.json).");
+    sessions.push({ name: config.sessionName, appState, dataDir: config.dataDir });
   }
-
   return sessions;
 }
 
 const childId = process.env.FELIX_SESSION_ID;
 
 if (childId) {
-  // Child mode: spawned by the panel to run exactly one session.
   const stateFile = process.env.FELIX_APPSTATE_FILE;
   const appState = readJsonFileSafe(stateFile);
-  if (!Array.isArray(appState) || !appState.length) {
-    console.error(`[جلسة ${childId}] ملف الكوكيز فارغ أو غير صالح: ${stateFile}`);
+  if (!isUsableAppState(appState)) {
+    console.error(`[جلسة ${childId}] ملف appState فارغ أو غير صالح: ${stateFile || "غير محدد"}`);
     process.exit(3);
   }
   const dataDir = path.join(process.env.FELIX_DATA_DIR || config.baseDataDir, "sessions", `acc${childId}`);
@@ -121,6 +108,5 @@ if (childId) {
     onFail() { process.exit(3); },
   });
 } else {
-  // Main mode: the panel is the only thing started; it spawns one child per session.
   if (typeof startPanel === "function") startPanel();
 }

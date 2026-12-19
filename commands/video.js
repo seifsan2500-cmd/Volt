@@ -1,6 +1,8 @@
 const axios = require("axios");
 const fs = require("fs");
 const path = require("path");
+const { Transform } = require("stream");
+const { pipeline } = require("stream/promises");
 
 // مفتاح Pexels من متغير البيئة PEXELS_API_KEY (لا تضعه في الكود)
 const VIDEO_API_KEY = process.env.PEXELS_API_KEY || "";
@@ -38,7 +40,8 @@ module.exports = {
       : RANDOM_QUERIES[Math.floor(Math.random() * RANDOM_QUERIES.length)];
 
     fs.mkdirSync(CACHE_DIR, { recursive: true });
-    const tempPath = path.join(CACHE_DIR, `volt_vid_${Date.now()}_${event.senderID}.mp4`);
+    const safeSender = String(event.senderID || "user").replace(/[^0-9A-Za-z_-]/g, "");
+    const tempPath = path.join(CACHE_DIR, `volt_vid_${Date.now()}_${safeSender}.mp4`);
 
     try {
       await send(`⏳ جاري البحث عن فيديو: "${query}"...`);
@@ -64,24 +67,22 @@ module.exports = {
       if (!selectedFile?.link) return send("❌ تعذر استخراج رابط تحميل مباشر للفيديو.");
 
       const streamRes = await axios({ method: "GET", url: selectedFile.link, responseType: "stream", timeout: 60000 });
-      const writer = fs.createWriteStream(tempPath);
-      streamRes.data.pipe(writer);
-      await new Promise((resolve, reject) => {
-        writer.on("finish", resolve);
-        writer.on("error", reject);
-        streamRes.data.on("error", reject);
+      let downloaded = 0;
+      const maxBytes = 25 * 1024 * 1024;
+      const sizeGuard = new Transform({
+        transform(chunk, _encoding, callback) {
+          downloaded += chunk.length;
+          if (downloaded > maxBytes) callback(new Error("VIDEO_TOO_LARGE"));
+          else callback(null, chunk);
+        }
       });
-
-      const stats = fs.statSync(tempPath);
-      if (stats.size > 25 * 1024 * 1024) {
-        return send("⚠️ حجم الفيديو كبير جداً للإرسال المباشر، جرّب الأمر مرة أخرى.");
-      }
+      await pipeline(streamRes.data, sizeGuard, fs.createWriteStream(tempPath, { flags: "wx" }));
 
       await send({ body: `🎬 فيديو عشوائي (${query})`, attachment: fs.createReadStream(tempPath) });
     } catch (err) {
       console.error("[CMD فيديو ERROR]:", err?.message || err);
       const status = err?.response?.status;
-      let why = err?.message || String(err);
+      let why = err?.message === "VIDEO_TOO_LARGE" ? "حجم الفيديو أكبر من 25 ميغابايت، جرّب البحث عن فيديو أقصر." : (err?.message || String(err));
       if (status === 401 || status === 403) why = "مفتاح Pexels مرفوض (تأكد من PEXELS_API_KEY)";
       else if (status === 429) why = "تجاوزت حد طلبات Pexels";
       else if (status) why = `Pexels أعاد HTTP ${status}`;

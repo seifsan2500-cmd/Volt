@@ -15,15 +15,12 @@ const login =
     ? fcaPrime
     : fcaPrime?.login || fcaPrime?.fcaLogin || fcaPrime?.default;
 
-if (typeof login !== "function") {
-  throw new Error("تعذر العثور على دالة تسجيل الدخول داخل mostakim-fca.");
-}
+if (typeof login !== "function") throw new Error("تعذر العثور على دالة تسجيل الدخول داخل mostakim-fca.");
 
 function loadEvents() {
   const dir = path.join(__dirname, "events");
   const list = [];
   if (!fs.existsSync(dir)) return list;
-
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".js"))) {
     const ev = require(path.join(dir, file));
     if (typeof ev?.handle === "function") list.push(ev);
@@ -35,21 +32,17 @@ function normalizeAppState(raw) {
   let list = raw;
   if (list && !Array.isArray(list) && Array.isArray(list.cookies)) list = list.cookies;
   if (!Array.isArray(list)) return list;
-  return list
-    .map((c) => ({
-      key: String(c?.key ?? c?.name ?? "").trim(),
-      value: String(c?.value ?? "").trim(),
-      domain: c?.domain || ".facebook.com",
-      path: c?.path || "/",
-    }))
-    .filter((c) => c.key && c.value);
+  return list.map((c) => ({
+    key: String(c?.key ?? c?.name ?? "").trim(),
+    value: String(c?.value ?? "").trim(),
+    domain: c?.domain || ".facebook.com",
+    path: c?.path || "/",
+  })).filter((c) => c.key && c.value);
 }
 
 function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail }) {
   const sessionName = String(name || "default").trim() || "default";
-  const resolvedDataDir =
-    dataDir || path.join(baseConfig.sessionsDir, sessionName);
-
+  const resolvedDataDir = dataDir || path.join(baseConfig.sessionsDir, sessionName);
   fs.mkdirSync(resolvedDataDir, { recursive: true });
 
   const sessionConfig = {
@@ -62,13 +55,11 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
 
   const { table: commands, loaded, failed } = loadCommands(path.join(__dirname, "commands"));
   const events = loadEvents();
-
-  const dataStore = createStore(path.join(resolvedDataDir, "felix_data.json"), { publicMode: true });
+  const dataStore = createStore(path.join(resolvedDataDir, "felix_data.json"), { publicMode: false });
   const globalDataDir = process.env.FELIX_DATA_DIR || baseConfig.baseDataDir;
   const sessionId = String(process.env.FELIX_SESSION_ID || "");
-
-  // developers: panel config (DEV_IDS) + owners saved by /addowner. admins: BOT_ADMINS, panel list, /addadmin.
   const readJson = (file, fb) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return fb; } };
+
   function getAccess(senderId) {
     const id = String(senderId);
     const panelCfg = readJson(path.join(globalDataDir, "config.json"), {});
@@ -81,11 +72,11 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
     ].map(String));
     const fileAdmins = readJson(path.join(globalDataDir, "admins.json"), []);
     const adminIds = new Set([
-      ...(baseConfig.admins || []), ...(Array.isArray(fileAdmins) ? fileAdmins : []),
+      ...(baseConfig.admins || []),
+      ...(Array.isArray(fileAdmins) ? fileAdmins : []),
       ...(dataStore.read().admins || []),
     ].map(String));
-    // no developer configured at all: admins act as developers so the bot is not locked
-    const isDeveloper = devIds.has(id) || (devIds.size === 0 && adminIds.has(id));
+    const isDeveloper = devIds.has(id);
     return { isDeveloper, isAdmin: isDeveloper || adminIds.has(id) };
   }
 
@@ -97,7 +88,7 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
     timers: {},
     hostingInfo: { platform: "Railway" },
     botSentMessages: {},
-    legacyConfig: { BOT_NAME: sessionConfig.botName, PREFIX: sessionConfig.prefix, DATA_DIR: resolvedDataDir },
+    legacyConfig: { BOT_NAME: sessionConfig.botName, PREFIX: sessionConfig.prefix, DATA_DIR: resolvedDataDir, GLOBAL_DATA_DIR: globalDataDir },
     builtInNames: loaded,
     customNames: [],
     commandTable: {},
@@ -106,14 +97,15 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
     sessionName,
     dataDir: resolvedDataDir,
   };
-
   state.commandTable = toFelixTable(commands, state);
 
   const normState = normalizeAppState(appState);
+  if (Array.isArray(appState) && normState.length === 0) throw new Error("ملف الجلسة لا يحتوي على كوكيز صالحة.");
   const loginArgs = [
     { appState: normState },
     { logLevel: "silent", selfListen: false, listenEvents: true, autoMarkRead: false, autoMarkDelivery: false, autoReconnect: true, online: false, forceLogin: false },
   ];
+
   login(...loginArgs, (err, rawApi) => {
     if (err) {
       console.error(`[جلسة ${sessionName}] فشل تسجيل الدخول:`, err?.message || err);
@@ -121,9 +113,7 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
       return;
     }
     const api = wrapApi(rawApi);
-
-    const botId =
-      typeof api.getCurrentUserID === "function" ? api.getCurrentUserID() : "unknown";
+    const botId = typeof api.getCurrentUserID === "function" ? api.getCurrentUserID() : "unknown";
     console.log(`[جلسة ${sessionName}] ${sessionConfig.botName} يعمل | ID: ${botId} | Data: ${resolvedDataDir}`);
 
     for (const ev of events) {
@@ -131,21 +121,17 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
         try { ev.resumeAll(api, sessionConfig); } catch (e) { console.error("resumeAll:", e?.message || e); }
       }
     }
-
-    if (typeof onReady === "function") {
-      onReady({ sessionName, botId, api, config: sessionConfig, events });
-    }
+    if (typeof onReady === "function") onReady({ sessionName, botId, api, config: sessionConfig, events });
 
     api.listenMqtt(async (listenErr, rawEvent) => {
-      if (listenErr || !rawEvent) return;
+      if (listenErr || !rawEvent) {
+        if (listenErr) console.error(`[جلسة ${sessionName}] خطأ الاستماع:`, listenErr?.message || listenErr);
+        return;
+      }
       const event = normalizeEvent(rawEvent);
-
       for (const ev of events) {
-        try {
-          await ev.handle({ api, event, config: sessionConfig, commands, botId, sessionName, state });
-        } catch (e) {
-          console.error(`[جلسة ${sessionName}] خطأ في الحدث [${ev.name || "event"}]:`, e?.message || e);
-        }
+        try { await ev.handle({ api, event, config: sessionConfig, commands, botId, sessionName, state }); }
+        catch (e) { console.error(`[جلسة ${sessionName}] خطأ في الحدث [${ev.name || "event"}]:`, e?.message || e); }
       }
     });
   });

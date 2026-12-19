@@ -313,13 +313,13 @@ function remoteCall(sessionId, payload, timeoutMs = 45000) {
   }).then(result => { if (!result.ok) throw new Error(result.error || "فشل التنفيذ."); return result; });
 }
 
-function startSession(id) {
+function startSession(id, options = {}) {
   const current = processes.get(id);
   if (current && current.exitCode === null && current.signalCode === null) {
     throw new Error(`الجلسة ${id} تعمل بالفعل أو يجري إيقافها.`);
   }
   const lastStart = lastStartAt.get(id) || 0;
-  if (Date.now() - lastStart < 30000) {
+  if (!options.allowImmediateRestart && Date.now() - lastStart < 30000) {
     throw new Error(`انتظر ${Math.ceil((30000 - (Date.now() - lastStart)) / 1000)} ثانية قبل إعادة تشغيل الجلسة ${id}؛ تسجيل الدخول المتكرر قد يسبب حظر الحساب.`);
   }
   lastStartAt.set(id, Date.now());
@@ -566,14 +566,17 @@ async function handle(req, res) {
       if (req.method === "GET") {
         let admins = [];
         try { admins = JSON.parse(fs.readFileSync(adminFile, "utf8")); } catch {}
-        return sendJson(res, 200, { admins: Array.isArray(admins) ? admins : [] });
+        return sendJson(res, 200, { admins: Array.isArray(admins) ? [...new Set(admins.map(String).filter(id => /^[0-9]{5,25}$/.test(id)))] : [] });
       }
       if (req.method === "POST") {
         const body = await readBody(req);
-        const list = Array.isArray(body.admins) ? body.admins.map(String).map(s => s.trim()).filter(Boolean) : [];
-        fs.mkdirSync(path.dirname(adminFile), { recursive: true });
-        fs.writeFileSync(adminFile, JSON.stringify([...new Set(list)], null, 2), "utf8");
-        return sendJson(res, 200, { ok: true, admins: [...new Set(list)] });
+        if (!Array.isArray(body.admins)) return sendJson(res, 400, { error: "قائمة الأدمن غير صالحة." });
+        const raw = body.admins.map(value => String(value).trim()).filter(Boolean);
+        const invalid = raw.filter(id => !/^[0-9]{5,25}$/.test(id));
+        if (invalid.length) return sendJson(res, 400, { error: "معرّفات الأدمن يجب أن تكون أرقام Facebook من 5 إلى 25 رقماً." });
+        const list = [...new Set(raw)];
+        writeJsonAtomic(adminFile, list);
+        return sendJson(res, 200, { ok: true, admins: list });
       }
     }
     if (pathname === "/api/files" && req.method === "GET") {
@@ -743,7 +746,7 @@ async function handle(req, res) {
         if (!exited) throw new Error(`تعذر إيقاف الجلسة ${id} لإعادة تشغيلها بأمان.`);
       }
       if (processes.get(id) === child) processes.delete(id);
-      const status = startSession(id);
+      const status = startSession(id, { allowImmediateRestart: true });
       return sendJson(res, 200, { ok: true, status });
     }
     if (action === "appstate" && req.method === "POST") {

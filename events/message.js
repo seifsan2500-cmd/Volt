@@ -20,6 +20,12 @@ module.exports = {
     const senderId = String(event.senderID || "");
     if (botId && senderId === String(botId)) return;
 
+    const access = state.getAccess(senderId);
+    state.access = access;
+    // Private and group chats are both administrator-only. Do not parse or run
+    // commands from ordinary users, regardless of the old publicMode setting.
+    if (!access.isAdmin && !access.isDeveloper) return;
+
     const data = state.loadData() || {};
     const prefix = String(data.prefix || config.prefix || "/");
 
@@ -43,14 +49,9 @@ module.exports = {
     if (!command) return;
     if (!usedPrefix && command.allowWithoutPrefix !== true) return;
 
-    const access = state.getAccess(senderId);
-    state.access = access;
-
-    if (data.publicMode === false && !access.isDeveloper && !access.isAdmin) return;
-
     const deny = async (text) => (state.loadData()?.silentMode ? undefined : api.sendMessage(text, event.threadID, event.messageID).catch(() => {}));
     if (command.developerOnly && !access.isDeveloper) {
-      return deny(`⛔ هذا الأمر للمطور فقط.\nمعرّفك: ${senderId}\nأضفه كمطور من خانة المطور في لوحة التحكم ثم أعد المحاولة.`);
+      return deny("⛔ هذا الأمر للمطور/المالك الرئيسي فقط.");
     }
     if (command.adminOnly && !access.isAdmin && !access.isDeveloper) return deny("⛔ هذا الأمر مخصص للمشرفين فقط.");
     if (command.groupAdminOnly && !access.isAdmin && !access.isDeveloper &&
@@ -58,8 +59,7 @@ module.exports = {
       return deny("⛔ هذا الأمر لأدمن المجموعة فقط.");
     }
 
-    // silent mode: drop confirmation replies (plain text replies to the command message);
-    // messages that are the action itself (say, angel, attachments) still go out.
+    // Silent mode suppresses plain command confirmations, not action messages.
     let execApi = api;
     if (data.silentMode && command.name !== "صامت") {
       execApi = new Proxy(api, {

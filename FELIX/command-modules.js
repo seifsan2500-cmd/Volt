@@ -47,20 +47,40 @@ function targetId(event, args) {
 }
 
 function listEdit(key, add) {
-  return async (api, event, args, _s, loadData, saveData) => {
+  return async (api, event, args, _s, loadData, saveData, _timers, config) => {
     const id = targetId(event, args.slice(1));
-    if (!id) return say(api, event, `اكتب الـ ID أو منشن/رد على الشخص.\nمثال: ${args[0]} 1000123456789`);
+    if (!/^[0-9]{5,25}$/.test(id)) return say(api, event, `اكتب معرّف Facebook صحيحاً (5 إلى 25 رقماً)، أو منشن/رد على الشخص.\nمثال: ${args[0]} 1000123456789`);
     const data = loadData();
     const list = new Set((data[key] || []).map(String));
     if (add) list.add(id); else list.delete(id);
     data[key] = [...list];
     saveData(data);
+
+    // Keep bot-wide admins in the shared DATA_DIR file so every session sees the change.
+    if (key === "admins" && (config?.GLOBAL_DATA_DIR || config?.DATA_DIR)) {
+      const file = path.join((config.GLOBAL_DATA_DIR || config.DATA_DIR), "admins.json");
+      let globalAdmins = [];
+      try { globalAdmins = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
+      const shared = new Set(Array.isArray(globalAdmins) ? globalAdmins.map(String) : []);
+      if (add) shared.add(id); else shared.delete(id);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const temp = `${file}.${process.pid}.tmp`;
+      fs.writeFileSync(temp, JSON.stringify([...shared], null, 2), { mode: 0o600 });
+      fs.renameSync(temp, file);
+    }
     return say(api, event, `${add ? "✅ تمت إضافة" : "✅ تمت إزالة"} ${id} ${add ? "إلى" : "من"} ${key === "owners" ? "المالكين" : "الأدمن"}.`);
   };
 }
 
-const listShow = (key, title) => async (api, event, _a, _s, loadData) => {
-  const list = loadData()[key] || [];
+const listShow = (key, title) => async (api, event, _a, _s, loadData, _save, _timers, config) => {
+  const local = loadData()[key] || [];
+  let list = local.map(String);
+  if (key === "admins" && (config?.GLOBAL_DATA_DIR || config?.DATA_DIR)) {
+    try {
+      const shared = JSON.parse(fs.readFileSync(path.join((config.GLOBAL_DATA_DIR || config.DATA_DIR), "admins.json"), "utf8"));
+      if (Array.isArray(shared)) list = [...new Set([...list, ...shared.map(String)])];
+    } catch {}
+  }
   return say(api, event, list.length ? `${title}:\n${list.map((x, i) => `${i + 1}. ${x}`).join("\n")}` : `القائمة فارغة (${title}).`);
 };
 
@@ -183,7 +203,7 @@ const commands = {
   },
 
   async backup(api, event, _a, _s, loadData, _sv, _t, config) {
-    const dir = config?.DATA_DIR;
+    const dir = (config?.GLOBAL_DATA_DIR || config?.DATA_DIR);
     if (!dir) return say(api, event, "تعذر تحديد مجلد البيانات.");
     const snap = {};
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json") && !x.startsWith("backup_"))) {
@@ -195,7 +215,7 @@ const commands = {
   },
 
   async restore(api, event, _a, _s, _l, _sv, _t, config) {
-    const dir = config?.DATA_DIR;
+    const dir = (config?.GLOBAL_DATA_DIR || config?.DATA_DIR);
     const files = dir ? fs.readdirSync(dir).filter((f) => /^backup_\d+\.json$/.test(f)).sort() : [];
     if (!files.length) return say(api, event, "لا توجد نسخة احتياطية.");
     const snap = JSON.parse(fs.readFileSync(path.join(dir, files[files.length - 1]), "utf8"));
