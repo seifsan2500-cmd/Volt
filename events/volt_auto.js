@@ -244,11 +244,11 @@ module.exports = {
     if (!threadID || !msgId) return;
 
     const store = loadStore();
-    const state = getThreadState(store, threadID);
-    if (state.sentMessageIDs.includes(msgId)) {
+    const threadState = getThreadState(store, threadID);
+    if (threadState.sentMessageIDs.includes(msgId)) {
       const ok = await unsendVoltMessage(api, msgId);
       if (ok) {
-        state.sentMessageIDs = state.sentMessageIDs.filter((id) => id !== msgId);
+        threadState.sentMessageIDs = threadState.sentMessageIDs.filter((id) => id !== msgId);
         saveStore(store);
       }
     }

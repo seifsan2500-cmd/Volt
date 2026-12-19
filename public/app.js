@@ -84,8 +84,14 @@
       const memPercent = document.getElementById("memoryPercent"); if (memPercent) memPercent.textContent = `${data.system?.memoryPercent ?? "—"}%`;
       const nodeValue = document.getElementById("nodeValue"); if (nodeValue) nodeValue.textContent = `Node.js ${data.system?.node || "—"}`;
       document.getElementById("systemNode").textContent = data.system?.node || "—";
+      const nodeSys = document.getElementById("systemNodeSystem"); if (nodeSys) nodeSys.textContent = data.system?.node || "—";
+      const platformSys = document.getElementById("systemPlatformSystem"); if (platformSys) platformSys.textContent = data.system?.platform || "—";
+      const memSys = document.getElementById("memoryValueSystem"); if (memSys) memSys.textContent = String(data.system?.memoryMb ?? "—") + " MB";
+      const memTotalSys = document.getElementById("memoryTotalSystem"); if (memTotalSys) memTotalSys.textContent = String(data.system?.totalMemoryMb ?? "—") + " MB";
+      const memPercentSys = document.getElementById("memoryPercentSystem"); if (memPercentSys) memPercentSys.textContent = String(data.system?.memoryPercent ?? "—") + "%";
       document.getElementById("systemPlatform").textContent = data.system?.platform || "—";
       const up = Number(data.system?.uptimeSeconds);
+      const upSystem = document.getElementById("panelUptimeSystem"); if (upSystem) upSystem.textContent = Number.isFinite(up) ? Math.floor(up / 3600) + "س " + Math.floor(up % 3600 / 60) + "د " + (up % 60) + "ث" : "—";
       const upEl = document.getElementById("panelUptime");
       if (upEl) upEl.textContent = Number.isFinite(up) ? `${Math.floor(up / 3600)}س ${Math.floor(up % 3600 / 60)}د ${up % 60}ث` : "—";
       renderSessions("overviewSessions", data.sessions);
@@ -100,6 +106,12 @@
     await api(`/api/sessions/${id}/${action}`, { method: "POST" }).catch(e => alert(e.message));
     refreshStatus();
   };
+
+  document.querySelectorAll("[data-goto]").forEach(btn => btn.addEventListener("click", () => {
+    const target = btn.dataset.goto;
+    const nav = document.querySelector('.nav-item[data-view="' + target + '"]');
+    if (nav) nav.click();
+  }));
 
   document.querySelectorAll(".nav-item[data-view]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -142,6 +154,8 @@
     for (const id of ["1", "2", "3"]) await api(`/api/sessions/${id}/start`, { method: "POST" }).catch(() => {});
     refreshStatus();
   });
+  document.getElementById("startAllBtnSystem")?.addEventListener("click", () => document.getElementById("startAllBtn")?.click());
+  document.getElementById("stopAllBtnSystem")?.addEventListener("click", () => document.getElementById("stopAllBtn")?.click());
   document.getElementById("stopAllBtn")?.addEventListener("click", async () => {
     for (const id of ["1", "2", "3"]) await api(`/api/sessions/${id}/stop`, { method: "POST" }).catch(() => {});
     refreshStatus();
@@ -201,6 +215,6 @@
     catch(e){if(msg)msg.textContent=e.message;}
   });
   document.getElementById("rolesCancelBtn")?.addEventListener("click",()=>{for(const key of Object.keys(roleState)){roleState[key]=[...roleSnapshot[key]];renderRoleList(key);}const msg=document.getElementById("rolesMsg");if(msg)msg.textContent="تم إلغاء التعديلات";});
-  document.querySelectorAll('.nav-item[data-view="workspace"]').forEach(b=>b.addEventListener("click",loadRoles));
+  document.querySelectorAll('.nav-item[data-view="system"]').forEach(b=>b.addEventListener("click",loadRoles));
 
 })();
