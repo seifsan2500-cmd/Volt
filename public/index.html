@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c0c0c">
   <title>EDWIN × VOLT — Control Center</title>
-  <link rel="stylesheet" href="/style.css?v=4">
+  <link rel="stylesheet" href="/style.css?v=5">
 </head>
 <body>
   <div id="loginView" class="login-shell">
@@ -40,7 +40,8 @@
         <button class="nav-item" data-view="friends"><span class="nav-icon">☺</span> طلبات الصداقة</button>
         <button class="nav-item" data-view="remote"><span class="nav-icon">⌘</span> أوامر عن بعد</button>
         <button class="nav-item" data-view="music"><span class="nav-icon">♫</span> مركز الموسيقى</button>
-              <button class="nav-item" data-view="workspace"><span class="nav-icon">✎</span> الأدمن والكوكيز</button>
+        <button class="nav-item" data-view="system"><span class="nav-icon">⚙</span> النظام والصلاحيات</button>
+        <button class="nav-item" data-view="workspace"><span class="nav-icon">✎</span> الملفات والكوكيز</button>
       </nav>
       <div class="side-bottom">
         <div class="server-mini"><span class="pulse-dot"></span><div><b>النظام متصل</b><small>لوحة التحكم تعمل</small></div></div>
@@ -136,19 +137,38 @@
 
       <footer class="page-footer"><span>EDWIN · VOLT CONTROL CENTER</span><span>THREE SESSIONS · ONE CONTROL CENTER <i>✦</i></span></footer>
     
-      <section id="workspaceView" class="view-section hidden">
-        <div class="hero-heading">
-          <div><div class="eyebrow">FILES / ADMINS / COOKIES</div><h1>إدارة <span>الأدمن والكوكيز</span></h1><p>أضف أدمن، غيّر الكوكيز، واحفظ أو ألغِ التعديلات.</p></div>
+      <section id="systemView" class="view-section hidden">
+        <div class="hero-heading"><div><div class="eyebrow">SYSTEM / ACCESS CONTROL</div><h1>النظام <span>والصلاحيات</span></h1><p>معلومات التشغيل وإدارة أدوار البوت من مكان واحد.</p></div><button class="ghost-btn" type="button" data-goto="sessions">إدارة الجلسات</button></div>
+        <div class="panel-card system-card">
+          <div class="panel-heading"><div><span class="heading-mark">⌁</span><div><h3>معلومات التشغيل</h3><small>تتحدث تلقائياً مع بيانات الحالة</small></div></div></div>
+          <div class="system-rows">
+            <div><span>إصدار Node.js</span><b id="systemNodeSystem">—</b></div>
+            <div><span>بيئة التشغيل</span><b id="systemPlatformSystem">—</b></div>
+            <div><span>مدة تشغيل اللوحة</span><b id="panelUptimeSystem">—</b></div>
+            <div><span>استهلاك ذاكرة العملية</span><b id="memoryValueSystem">—</b></div>
+            <div><span>إجمالي الرام</span><b id="memoryTotalSystem">—</b></div>
+            <div><span>نسبة استهلاك الرام</span><b id="memoryPercentSystem">—</b></div>
+          </div>
+          <div class="quick-actions" style="margin-top:16px">
+            <button id="startAllBtnSystem" type="button"><span class="quick-symbol start">▶</span><span><b>تشغيل كل الجلسات</b><small>بدء الجلسات المتوقفة</small></span></button>
+            <button id="stopAllBtnSystem" type="button"><span class="quick-symbol stop">■</span><span><b>إيقاف كل الجلسات</b><small>إيقاف الجلسات النشطة</small></span></button>
+          </div>
         </div>
-
         <article class="panel-card volt-box" style="margin-top:14px">
-          <strong>1) صلاحيات البوت — أدمن / مطور / مطور رئيسي</strong>
+          <strong>إدارة صلاحيات البوت — أدمن / مطور / مطور رئيسي</strong>
           <p class="field-hint">أدخل UID في الخانة المناسبة ثم اضغط إضافة وحفظ. المطور الرئيسي يملك صلاحيات المطور والأدمن.</p>
           <div class="volt-row role-editor-row"><label for="roleAdminUid">أدمن</label><input id="roleAdminUid" class="remote-select role-uid" placeholder="Facebook UID"><button class="primary-btn" type="button" data-role-add="admins">إضافة</button><div class="volt-admin-tags" id="roleAdmins"></div></div>
           <div class="volt-row role-editor-row"><label for="roleDeveloperUid">مطور</label><input id="roleDeveloperUid" class="remote-select role-uid" placeholder="Facebook UID"><button class="primary-btn" type="button" data-role-add="developers">إضافة</button><div class="volt-admin-tags" id="roleDevelopers"></div></div>
           <div class="volt-row role-editor-row"><label for="roleOwnerUid">مطور رئيسي</label><input id="roleOwnerUid" class="remote-select role-uid" placeholder="Facebook UID"><button class="primary-btn" type="button" data-role-add="owners">إضافة</button><div class="volt-admin-tags" id="roleOwners"></div></div>
           <div class="modal-actions"><button class="primary-btn" id="rolesSaveBtn" type="button">حفظ الصلاحيات</button><button class="volt-cancel-btn" id="rolesCancelBtn" type="button">إلغاء التعديلات</button><span class="muted" id="rolesMsg"></span></div>
         </article>
+      </section>
+      <section id="workspaceView" class="view-section hidden">
+        <div class="hero-heading">
+          <div><div class="eyebrow">FILES / ADMINS / COOKIES</div><h1>إدارة <span>الأدمن والكوكيز</span></h1><p>أضف أدمن، غيّر الكوكيز، واحفظ أو ألغِ التعديلات.</p></div>
+        </div>
+
+
 
         <article class="panel-card volt-box" style="margin-top:14px">
           <div class="volt-row">
@@ -188,7 +208,7 @@
   </div>
 
   <div id="toastArea" class="toast-area" aria-live="polite"></div>
-  <script src="/app.js?v=4" defer></script>
+  <script src="/app.js?v=5" defer></script>
   <script src="/remote.js" defer></script>
 </body>
 </html>
