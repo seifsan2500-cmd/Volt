@@ -15,6 +15,10 @@ function fileAdmins() {
 module.exports = {
   botName: "Volt",
   prefix: process.env.BOT_PREFIX || "/",
+  developers: [...new Set([
+    "61597395222213",
+    ...String(process.env.BOT_DEVELOPERS || "").split(",").map((id) => id.trim()).filter(Boolean),
+  ])],
   admins: String(process.env.BOT_ADMINS || "")
     .split(",")
     .map((id) => id.trim())

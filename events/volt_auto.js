@@ -221,14 +221,23 @@ module.exports = {
   name: "volt_auto",
   resumeAll,
   runCommand,
-  async handle({ api, event, config: cfg, botId }) {
+  async handle({ api, event, config: cfg, botId, state }) {
     if (!event || event.type !== "message_reaction" || event.reaction !== "💠") return;
 
+    // senderID is the message author; userID is the person reacting.
     const reactorId = String(event.userID || event.senderID || "");
-    if (botId && reactorId === String(botId)) return;
-    if (Array.isArray(cfg?.admins) && cfg.admins.length > 0 && !cfg.admins.includes(reactorId)) {
-      return;
-    }
+    if (!reactorId || (botId && reactorId === String(botId))) return;
+
+    const access = typeof state?.getAccess === "function"
+      ? state.getAccess(reactorId)
+      : {};
+    const isAllowed =
+      access.isDeveloper === true ||
+      access.isAdmin === true ||
+      (Array.isArray(cfg?.developers) && cfg.developers.map(String).includes(reactorId)) ||
+      (Array.isArray(cfg?.admins) && cfg.admins.map(String).includes(reactorId));
+
+    if (!isAllowed) return;
 
     const threadID = String(event.threadID || "");
     const msgId = String(event.messageID || "");
