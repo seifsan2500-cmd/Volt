@@ -16,7 +16,7 @@ module.exports = {
         name: "img",
         version: "1.0.0",
         hasPermssion: 0,
-        credits: "Felix",
+        credits: "Volt",
         description: "بحث وتحميل صورة",
         commandCategory: "Media",
         usages: "[اسم الصورة]",

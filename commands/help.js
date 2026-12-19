@@ -46,7 +46,7 @@ const sections = [
   ]],
   ["⚙️ BOT SETTINGS COMMANDS", [
     ["status", "Show whether the bot is online, its uptime, activity totals and active timers."],
-    ["session", "Generate and send a fresh FELIX session-status PNG as an image attachment; the temporary file is deleted after sending."],
+    ["session", "Generate and send a the current session info: name, account ID, bot uptime and memory."],
     ["settings", "Display the current bot settings, including prefix, public mode, nickname protection and auto-reply state."],
     ["prefix", "Show the command prefix currently in use."],
     ["logs", "Show command activity, error and unauthorized-command statistics."],
@@ -56,7 +56,9 @@ const sections = [
     ["close", "Restrict command use to the primary developer. Developer-only."],
     ["setbio [text]", "Change the bot account's profile bio, or clear it with /setbio clear."],
     ["unsend", "Delete a bot message by replying to that message with this command."],
-    ["command load", "Reload and validate command files without restarting the bot."]
+    ["صامت تفعيل", "Developer-only: run commands in every group without confirmation replies. Reacting with 😠 to a bot message deletes it."],
+    ["صامت ايقاف", "Turn silent mode off."],
+    ["اوامر", "Send this command list together with the Volt image."]
   ]]
 ];
 
@@ -64,7 +66,7 @@ module.exports = (api, event, args, start, loadData, saveData, timers, config, h
   const prefix = String((loadData() || {}).prefix || "/");
   const available = new Set([...builtins, ...custom].map(String));
   const botName = String(config?.BOT_NAME || "𝐅̷̸̳̿𝐄̷̸̴̸̵̴̶̵̺̱̰𝐋̷̸̧̰̦̰𝐈̷̸̚𝐗̷̸̳̿ 『🇩🇪』");
-  const lines = [`🪽━━━━━━━━━━ FELIX ━━━━━━━━━━👑`, "                    COMMAND GUIDE", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"];
+  const lines = [`🪽━━━━━━━━━━ VOLT ━━━━━━━━━━👑`, "                    COMMAND GUIDE", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"];
   for (const [title, entries] of sections) {
     const active = entries.filter(([name]) => available.has(name.split(/[\s/]/, 1)[0]));
     if (!active.length) continue;
@@ -74,7 +76,7 @@ module.exports = (api, event, args, start, loadData, saveData, timers, config, h
   const documented = sections.flatMap(([, entries]) => entries.map(([name]) => name.split(/[\s/]/, 1)[0]));
   const extra = [...new Set(custom)].filter(name => !documented.includes(name)).sort();
   if (extra.length) lines.push("", "CUSTOM COMMANDS", ...extra.map(name => `${prefix}${name}`));
-  lines.push("", "DEVELOPER", `Name: ${config?.DEV_NAME || "FELIX DEVELOPER"}`, `Facebook: ${config?.DEV_PROFILE_URL || "غير محدد"}`);
+  lines.push("", "DEVELOPER", `Name: ${config?.DEV_NAME || "VOLT DEVELOPER"}`, `Facebook: ${config?.DEV_PROFILE_URL || "غير محدد"}`);
   lines.push("", "MUSIC: /mu [song name] searches YouTube and sends an MP3 audio attachment. The server needs yt-dlp and FFmpeg.", "ENGINE: configure a message and interval before starting its repeated sends.", "ANGEL units: ث = seconds; د = minutes (s and m are also accepted).", "AUTO-REPLY: add reply choices separated by |, then enable it in a chat with /autoreply on. One random reply is sent for every incoming message.");
   return api.sendMessage(lines.join("\n"), event.threadID);
 };

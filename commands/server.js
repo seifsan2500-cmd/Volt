@@ -5,7 +5,7 @@ module.exports = {
     name: "server",
     aliases: ["سيرفر", "نظام"],
     version: "1.0.0",
-    author: "Felix",
+    author: "Volt",
     role: 0,
     description: "عرض معلومات النظام (التشغيل، الرام، المعالج)",
     category: "system",
