@@ -38,7 +38,8 @@ module.exports = {
       : RANDOM_QUERIES[Math.floor(Math.random() * RANDOM_QUERIES.length)];
 
     fs.mkdirSync(CACHE_DIR, { recursive: true });
-    const tempPath = path.join(CACHE_DIR, `volt_vid_${Date.now()}_${event.senderID}.mp4`);
+    const safeSender = String(event.senderID || "user").replace(/[^0-9A-Za-z_-]/g, "");
+    const tempPath = path.join(CACHE_DIR, `volt_vid_${Date.now()}_${safeSender}.mp4`);
 
     try {
       await send(`⏳ جاري البحث عن فيديو: "${query}"...`);
