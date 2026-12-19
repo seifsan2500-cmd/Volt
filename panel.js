@@ -213,6 +213,7 @@ function buildPanelStatus(online = true) {
       loadAverage: os.loadavg().map(value => Number(value.toFixed(2))),
       memoryMb,
       totalMemoryMb: Math.round(os.totalmem() / 1024 / 1024),
+      memoryPercent: Number((process.memoryUsage().rss / os.totalmem() * 100).toFixed(2)),
       systemUptimeSeconds,
       uptimeSeconds,
       protectionLayers
@@ -368,7 +369,7 @@ function startSession(id, options = {}) {
     pushLog(id, "panel", `توقفت الجلسة. code=${code ?? "null"}, signal=${signal || "-"}`);
     if (processes.get(id) === child) processes.delete(id);
     if (code === 3) {
-      pushLog(id, "panel", `الجلسة ${id} توقفت لأن الكوكيز منتهية أو الحساب مقيّد. ارفع appState جديداً ثم شغّلها يدوياً.`);
+      pushLog(id, "panel", `فشل تسجيل الدخول للجلسة ${id}. راجع رسالة الخطأ السابقة في السجل؛ لا يمكن الجزم بأن appState منتهي دون فحص سبب مكتبة الاتصال.`);
     }
     // لا توجد إعادة تشغيل تلقائية: الجلسة تُشغَّل وتُوقَف يدوياً فقط.
   });
@@ -561,6 +562,28 @@ async function handle(req, res) {
     return sendJson(res, 200, { sessions, totals, system: panel.system, panel });
   }
 
+    if (pathname === "/api/roles") {
+      const rolesFile = path.join(DATA_DIR, "roles.json");
+      const clean = values => [...new Set((Array.isArray(values) ? values : []).map(String).map(v => v.trim()).filter(v => /^[0-9]{5,25}$/.test(v)))];
+      if (req.method === "GET") {
+        const saved = readJson(rolesFile, {});
+        const admins = clean(saved.admins);
+        const developers = clean(saved.developers);
+        const owners = clean(saved.owners);
+        return sendJson(res, 200, { admins, developers, owners });
+      }
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        for (const key of ["admins", "developers", "owners"]) {
+          if (!Array.isArray(body[key])) return sendJson(res, 400, { error: "أرسل القوائم الثلاث: admins وdevelopers وowners." });
+          if (body[key].some(value => !/^[0-9]{5,25}$/.test(String(value).trim()))) return sendJson(res, 400, { error: "كل UID يجب أن يكون رقماً من 5 إلى 25 خانة." });
+          if (body[key].length > 50) return sendJson(res, 400, { error: "الحد الأقصى 50 UID لكل صلاحية." });
+        }
+        const roles = { admins: clean(body.admins), developers: clean(body.developers), owners: clean(body.owners) };
+        writeJsonAtomic(rolesFile, roles);
+        return sendJson(res, 200, { ok: true, ...roles });
+      }
+    }
     if (pathname === "/api/admins") {
       const adminFile = path.join(DATA_DIR, "admins.json");
       if (req.method === "GET") {

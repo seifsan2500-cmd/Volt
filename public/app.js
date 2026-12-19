@@ -80,6 +80,9 @@
       document.getElementById("messageCount").textContent = data.totals?.messages ?? 0;
       document.getElementById("commandCount").textContent = data.totals?.commands ?? 0;
       document.getElementById("memoryValue").innerHTML = `${data.system?.memoryMb ?? "—"} <small>MB</small>`;
+      const memTotal = document.getElementById("memoryTotal"); if (memTotal) memTotal.textContent = `${data.system?.totalMemoryMb ?? "—"} MB`;
+      const memPercent = document.getElementById("memoryPercent"); if (memPercent) memPercent.textContent = `${data.system?.memoryPercent ?? "—"}%`;
+      const nodeValue = document.getElementById("nodeValue"); if (nodeValue) nodeValue.textContent = `Node.js ${data.system?.node || "—"}`;
       document.getElementById("systemNode").textContent = data.system?.node || "—";
       document.getElementById("systemPlatform").textContent = data.system?.platform || "—";
       const up = Number(data.system?.uptimeSeconds);
@@ -171,4 +174,33 @@
   document.getElementById("wsFileSaveBtn")?.addEventListener("click",async()=>{try{await req("/api/files/save",{method:"POST",body:JSON.stringify({path:fSel.value,content:fArea.value})});fSnap=fArea.value;if(fMsg)fMsg.textContent="تم حفظ الملف ✓";}catch(e){if(fMsg)fMsg.textContent=e.message;}});
   document.getElementById("wsFileCancelBtn")?.addEventListener("click",()=>{fArea.value=fSnap;if(fMsg)fMsg.textContent="تم إلغاء التعديلات";});
   document.querySelectorAll('.nav-item[data-view="workspace"]').forEach(b=>b.addEventListener("click",()=>{loadAdmins();loadCookie();loadFiles();}));
+
+  const roleState={admins:[],developers:[],owners:[]},roleSnapshot={admins:[],developers:[],owners:[]};
+  function renderRoleList(key){
+    const el=document.getElementById(key==="admins"?"roleAdmins":key==="developers"?"roleDevelopers":"roleOwners");
+    if(!el)return;
+    el.innerHTML=roleState[key].map((uid,i)=>'<span class="volt-tag">'+uid+'<button type="button" data-role-key="'+key+'" data-role-index="'+i+'">×</button></span>').join("")||'<span class="muted">لا يوجد</span>';
+    el.querySelectorAll("[data-role-index]").forEach(btn=>btn.addEventListener("click",()=>{roleState[btn.dataset.roleKey].splice(Number(btn.dataset.roleIndex),1);renderRoleList(btn.dataset.roleKey);}));
+  }
+  async function loadRoles(){
+    const msg=document.getElementById("rolesMsg");
+    try{const data=await req("/api/roles");for(const key of Object.keys(roleState)){roleState[key]=Array.isArray(data[key])?data[key].map(String):[];roleSnapshot[key]=[...roleState[key]];renderRoleList(key);}if(msg)msg.textContent="";}
+    catch(e){if(msg)msg.textContent=e.message;}
+  }
+  document.querySelectorAll("[data-role-add]").forEach(btn=>btn.addEventListener("click",()=>{
+    const key=btn.dataset.roleAdd;
+    const field=document.getElementById(key==="admins"?"roleAdminUid":key==="developers"?"roleDeveloperUid":"roleOwnerUid");
+    const uid=(field?.value||"").trim(),msg=document.getElementById("rolesMsg");
+    if(!/^[0-9]{5,25}$/.test(uid)){if(msg)msg.textContent="أدخل UID صحيحاً من 5 إلى 25 رقماً.";return;}
+    if(!roleState[key].includes(uid))roleState[key].push(uid);
+    field.value="";renderRoleList(key);if(msg)msg.textContent="";
+  }));
+  document.getElementById("rolesSaveBtn")?.addEventListener("click",async()=>{
+    const msg=document.getElementById("rolesMsg");
+    try{await req("/api/roles",{method:"POST",body:JSON.stringify(roleState)});for(const key of Object.keys(roleState))roleSnapshot[key]=[...roleState[key]];if(msg)msg.textContent="تم حفظ الصلاحيات ✓";}
+    catch(e){if(msg)msg.textContent=e.message;}
+  });
+  document.getElementById("rolesCancelBtn")?.addEventListener("click",()=>{for(const key of Object.keys(roleState)){roleState[key]=[...roleSnapshot[key]];renderRoleList(key);}const msg=document.getElementById("rolesMsg");if(msg)msg.textContent="تم إلغاء التعديلات";});
+  document.querySelectorAll('.nav-item[data-view="workspace"]').forEach(b=>b.addEventListener("click",loadRoles));
+
 })();

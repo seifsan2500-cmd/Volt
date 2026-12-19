@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c0c0c">
   <title>EDWIN × VOLT — Control Center</title>
-  <link rel="stylesheet" href="/style.css?v=3">
+  <link rel="stylesheet" href="/style.css?v=4">
 </head>
 <body>
   <div id="loginView" class="login-shell">
@@ -62,14 +62,14 @@
           <article class="metric-card"><div class="metric-top"><span>الجلسات النشطة</span><span class="metric-icon violet">◉</span></div><div class="metric-value" id="onlineCount">0 <small>/ 3</small></div><div class="metric-note"><i class="mini-dot"></i> حالة الاتصال الآن</div></article>
           <article class="metric-card"><div class="metric-top"><span>إجمالي الرسائل</span><span class="metric-icon cyan">✉</span></div><div class="metric-value" id="messageCount">0</div><div class="metric-note">من سجلات الجلسات الثلاث</div></article>
           <article class="metric-card"><div class="metric-top"><span>الأوامر المنفذة</span><span class="metric-icon amber">⌘</span></div><div class="metric-value" id="commandCount">0</div><div class="metric-note">إجمالي الاستخدام المسجل</div></article>
-          <article class="metric-card"><div class="metric-top"><span>استهلاك الذاكرة</span><span class="metric-icon green">▤</span></div><div class="metric-value" id="memoryValue">— <small>MB</small></div><div class="metric-note" id="nodeValue">Node.js</div></article>
+          <article class="metric-card"><div class="metric-top"><span>استهلاك الذاكرة</span><span class="metric-icon green">▤</span></div><div class="metric-value" id="memoryValue">— <small>MB</small></div><div class="metric-note" id="nodeValue">Node.js —</div></article>
         </div>
 
         <div class="section-heading"><div><div class="eyebrow">YOUR CONNECTED ACCOUNTS</div><h2>الجلسات</h2></div><button class="text-btn" data-goto="sessions">إدارة الجلسات <span>←</span></button></div>
         <div class="session-grid" id="overviewSessions"></div>
 
         <div class="bottom-grid">
-          <article class="panel-card system-card"><div class="panel-heading"><div><span class="heading-mark">⌁</span><div><h3>حالة النظام</h3><small>معلومات بيئة التشغيل</small></div></div><span class="status-pill online"><i></i> مستقر</span></div><div class="system-rows"><div><span>إصدار Node.js</span><b id="systemNode">—</b></div><div><span>بيئة التشغيل</span><b id="systemPlatform">—</b></div><div><span>مدة تشغيل اللوحة</span><b id="panelUptime">—</b></div></div></article>
+          <article class="panel-card system-card"><div class="panel-heading"><div><span class="heading-mark">⌁</span><div><h3>حالة النظام</h3><small>معلومات بيئة التشغيل</small></div></div><span class="status-pill online"><i></i> مستقر</span></div><div class="system-rows"><div><span>إصدار Node.js</span><b id="systemNode">—</b></div><div><span>بيئة التشغيل</span><b id="systemPlatform">—</b></div><div><span>مدة تشغيل اللوحة</span><b id="panelUptime">—</b></div><div><span>إجمالي الرام</span><b id="memoryTotal">—</b></div><div><span>نسبة استهلاك الرام</span><b id="memoryPercent">—</b></div></div></article>
           <article class="panel-card quick-card"><div class="panel-heading"><div><span class="heading-mark purple">✧</span><div><h3>تحكم سريع</h3><small>إجراءات الجلسات</small></div></div></div><div class="quick-actions"><button id="startAllBtn"><span class="quick-symbol start">▶</span><span><b>تشغيل الجلسات</b><small>بدء الجلسات المتوقفة</small></span><i>←</i></button><button id="stopAllBtn"><span class="quick-symbol stop">■</span><span><b>إيقاف الجلسات</b><small>إيقاف الجلسات النشطة</small></span><i>←</i></button></div></article>
         </div>
       </section>
@@ -141,16 +141,13 @@
           <div><div class="eyebrow">FILES / ADMINS / COOKIES</div><h1>إدارة <span>الأدمن والكوكيز</span></h1><p>أضف أدمن، غيّر الكوكيز، واحفظ أو ألغِ التعديلات.</p></div>
         </div>
 
-        <article class="panel-card volt-box">
-          <div class="volt-row">
-            <strong>1) إضافة أدمن</strong>
-            <input id="adminUidInput" class="remote-select" style="max-width:260px;direction:ltr;text-align:left" placeholder="معرّف الأدمن (UID)">
-            <button class="primary-btn" id="adminAddBtn" type="button">إضافة</button>
-            <button class="primary-btn" id="adminSaveBtn" type="button">حفظ الأدمن</button>
-            <button class="volt-cancel-btn" id="adminCancelBtn" type="button">إلغاء الحفظ</button>
-            <span class="muted" id="adminMsg"></span>
-          </div>
-          <div class="volt-admin-tags" id="adminTags"></div>
+        <article class="panel-card volt-box" style="margin-top:14px">
+          <strong>1) صلاحيات البوت — أدمن / مطور / مطور رئيسي</strong>
+          <p class="field-hint">أدخل UID في الخانة المناسبة ثم اضغط إضافة وحفظ. المطور الرئيسي يملك صلاحيات المطور والأدمن.</p>
+          <div class="volt-row role-editor-row"><label for="roleAdminUid">أدمن</label><input id="roleAdminUid" class="remote-select role-uid" placeholder="Facebook UID"><button class="primary-btn" type="button" data-role-add="admins">إضافة</button><div class="volt-admin-tags" id="roleAdmins"></div></div>
+          <div class="volt-row role-editor-row"><label for="roleDeveloperUid">مطور</label><input id="roleDeveloperUid" class="remote-select role-uid" placeholder="Facebook UID"><button class="primary-btn" type="button" data-role-add="developers">إضافة</button><div class="volt-admin-tags" id="roleDevelopers"></div></div>
+          <div class="volt-row role-editor-row"><label for="roleOwnerUid">مطور رئيسي</label><input id="roleOwnerUid" class="remote-select role-uid" placeholder="Facebook UID"><button class="primary-btn" type="button" data-role-add="owners">إضافة</button><div class="volt-admin-tags" id="roleOwners"></div></div>
+          <div class="modal-actions"><button class="primary-btn" id="rolesSaveBtn" type="button">حفظ الصلاحيات</button><button class="volt-cancel-btn" id="rolesCancelBtn" type="button">إلغاء التعديلات</button><span class="muted" id="rolesMsg"></span></div>
         </article>
 
         <article class="panel-card volt-box" style="margin-top:14px">
@@ -191,7 +188,7 @@
   </div>
 
   <div id="toastArea" class="toast-area" aria-live="polite"></div>
-  <script src="/app.js" defer></script>
+  <script src="/app.js?v=4" defer></script>
   <script src="/remote.js" defer></script>
 </body>
 </html>

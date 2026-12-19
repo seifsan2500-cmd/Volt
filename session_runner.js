@@ -33,6 +33,7 @@ function normalizeAppState(raw) {
   if (list && !Array.isArray(list) && Array.isArray(list.cookies)) list = list.cookies;
   if (!Array.isArray(list)) return list;
   return list.map((c) => ({
+    ...c,
     key: String(c?.key ?? c?.name ?? "").trim(),
     value: String(c?.value ?? "").trim(),
     domain: c?.domain || ".facebook.com",
@@ -72,13 +73,18 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
       ...(dataStore.read().owners || []),
     ].map(String));
     const fileAdmins = readJson(path.join(globalDataDir, "admins.json"), []);
+    const roles = readJson(path.join(globalDataDir, "roles.json"), {});
+    for (const owner of Array.isArray(roles.owners) ? roles.owners : []) devIds.add(String(owner));
+    for (const developer of Array.isArray(roles.developers) ? roles.developers : []) devIds.add(String(developer));
     const adminIds = new Set([
       ...(baseConfig.admins || []),
       ...(Array.isArray(fileAdmins) ? fileAdmins : []),
+      ...(Array.isArray(roles.admins) ? roles.admins : []),
       ...(dataStore.read().admins || []),
     ].map(String));
+    const isOwner = new Set((Array.isArray(roles.owners) ? roles.owners : []).map(String)).has(id);
     const isDeveloper = devIds.has(id);
-    return { isDeveloper, isAdmin: isDeveloper || adminIds.has(id) };
+    return { isOwner, isDeveloper, isAdmin: isDeveloper || adminIds.has(id) };
   }
 
   const state = {
