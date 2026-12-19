@@ -49,7 +49,7 @@ function targetId(event, args) {
 function listEdit(key, add) {
   return async (api, event, args, _s, loadData, saveData, _timers, config) => {
     const id = targetId(event, args.slice(1));
-    if (!/^\\d{5,25}$/.test(id)) return say(api, event, `اكتب معرّف Facebook صحيحاً (5 إلى 25 رقماً)، أو منشن/رد على الشخص.\nمثال: ${args[0]} 1000123456789`);
+    if (!/^[0-9]{5,25}$/.test(id)) return say(api, event, `اكتب معرّف Facebook صحيحاً (5 إلى 25 رقماً)، أو منشن/رد على الشخص.\nمثال: ${args[0]} 1000123456789`);
     const data = loadData();
     const list = new Set((data[key] || []).map(String));
     if (add) list.add(id); else list.delete(id);
