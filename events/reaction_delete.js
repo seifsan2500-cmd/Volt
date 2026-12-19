@@ -1,6 +1,6 @@
 "use strict";
 
-// A developer reacting angrily to one of the bot's own messages deletes it.
+// A developer reacting with 😠 to one of the bot's own messages deletes it.
 const ANGRY = new Set(["😠", "😡", "🤬"]);
 
 module.exports = {
@@ -9,13 +9,9 @@ module.exports = {
     if (!event || event.type !== "message_reaction") return;
     if (!ANGRY.has(String(event.reaction || ""))) return;
 
-    // In message_reaction events, senderID is the reactor and userID is
-    // the author of the message receiving the reaction.
-    const reactorId = String(event.senderID || "");
-    const messageAuthorId = String(event.userID || "");
-
-    if (!botId || messageAuthorId !== String(botId)) return;
-    if (!state?.getAccess?.(reactorId)?.isDeveloper) return;
+    // senderID is the author of the message; userID is the person reacting.
+    if (!botId || String(event.senderID) !== String(botId)) return;
+    if (!state?.getAccess?.(String(event.userID || ""))?.isDeveloper) return;
 
     try {
       await api.unsendMessage(String(event.messageID));
