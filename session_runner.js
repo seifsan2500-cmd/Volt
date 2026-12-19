@@ -3,7 +3,14 @@
 const fs = require("fs");
 const path = require("path");
 const baseConfig = require("./config");
-const fcaPrime = require("fca-prime");
+// الطبقة الافتراضية: mostakim-fca، والاحتياطي fca-prime (FCA_LIB=fca-prime للتبديل)
+let LIB_NAME = process.env.FCA_LIB || "mostakim-fca";
+let fcaPrime;
+try { fcaPrime = require(LIB_NAME); } catch (e) {
+  console.error(`[مكتبة] تعذر تحميل ${LIB_NAME}: ${e.message} — استخدام fca-prime`);
+  LIB_NAME = "fca-prime"; fcaPrime = require("fca-prime");
+}
+const CLASSIC = LIB_NAME !== "fca-prime";
 const { wrapApi } = require("./lib/api_compat");
 const { normalizeEvent } = require("./lib/events");
 const { createStore } = require("./lib/store");
@@ -109,13 +116,17 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
 
   state.commandTable = toFelixTable(commands, state);
 
-  login({ appstate: normalizeAppState(appState), debug: false, dedupe: false, humanize: false }, (err, rawApi) => {
+  const normState = normalizeAppState(appState);
+  const loginArgs = CLASSIC
+    ? [{ appState: normState }, { logLevel: "silent", selfListen: false, listenEvents: true, autoMarkRead: false, online: true }]
+    : [{ appstate: normState, debug: false, dedupe: false, humanize: false }];
+  login(...loginArgs, (err, rawApi) => {
     if (err) {
       console.error(`[جلسة ${sessionName}] فشل تسجيل الدخول:`, err?.message || err);
       if (typeof onFail === "function") onFail(err);
       return;
     }
-    const api = wrapApi(rawApi);
+    const api = wrapApi(rawApi, { classic: CLASSIC });
 
     const botId =
       typeof api.getCurrentUserID === "function" ? api.getCurrentUserID() : "unknown";
