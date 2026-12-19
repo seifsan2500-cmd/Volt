@@ -76,7 +76,7 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
       ...(Array.isArray(fileAdmins) ? fileAdmins : []),
       ...(dataStore.read().admins || []),
     ].map(String));
-    const isDeveloper = devIds.has(id) || (devIds.size === 0 && adminIds.has(id));
+    const isDeveloper = devIds.has(id);
     return { isDeveloper, isAdmin: isDeveloper || adminIds.has(id) };
   }
 
