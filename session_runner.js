@@ -4,6 +4,11 @@ const fs = require("fs");
 const path = require("path");
 const baseConfig = require("./config");
 const fcaPrime = require("fca-prime");
+const { wrapApi } = require("./lib/api_compat");
+const { normalizeEvent } = require("./lib/events");
+const { createStore } = require("./lib/store");
+const { loadCommands, toFelixTable } = require("./lib/commands");
+require("./lib/logbuffer").install();
 
 const login =
   typeof fcaPrime === "function"
@@ -12,23 +17,6 @@ const login =
 
 if (typeof login !== "function") {
   throw new Error("تعذر العثور على دالة تسجيل الدخول داخل fca-prime.");
-}
-
-function loadCommands(commandsMap) {
-  const dir = path.join(__dirname, "commands");
-  if (!fs.existsSync(dir)) return;
-
-  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".js"))) {
-    const cmd = require(path.join(dir, file));
-    if (!cmd?.name || typeof cmd.execute !== "function") continue;
-
-    commandsMap.set(cmd.name.toLowerCase(), cmd);
-    if (Array.isArray(cmd.aliases)) {
-      for (const alias of cmd.aliases) {
-        commandsMap.set(String(alias).toLowerCase(), cmd);
-      }
-    }
-  }
 }
 
 function loadEvents() {
@@ -72,17 +60,62 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
     admins: Array.isArray(admins) ? admins : baseConfig.admins,
   };
 
-  const commands = new Map();
-  loadCommands(commands);
+  const { table: commands, loaded, failed } = loadCommands(path.join(__dirname, "commands"));
   const events = loadEvents();
 
-  const cookies = normalizeAppState(appState);
-  login({ appstate: cookies, debug: false }, (err, api) => {
+  const dataStore = createStore(path.join(resolvedDataDir, "felix_data.json"), { publicMode: true });
+  const globalDataDir = process.env.FELIX_DATA_DIR || baseConfig.baseDataDir;
+  const sessionId = String(process.env.FELIX_SESSION_ID || "");
+
+  // developers: panel config (DEV_IDS) + owners saved by /addowner. admins: BOT_ADMINS, panel list, /addadmin.
+  const readJson = (file, fb) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return fb; } };
+  function getAccess(senderId) {
+    const id = String(senderId);
+    const panelCfg = readJson(path.join(globalDataDir, "config.json"), {});
+    const sess = panelCfg.SESSIONS && panelCfg.SESSIONS[sessionId] || {};
+    const devIds = new Set([
+      ...(Array.isArray(sess.DEV_IDS) ? sess.DEV_IDS : []),
+      ...(sess.DEV_ID ? [sess.DEV_ID] : []),
+      ...(sessionId === "1" || !sessionId ? [...(Array.isArray(panelCfg.DEV_IDS) ? panelCfg.DEV_IDS : []), ...(panelCfg.DEV_ID ? [panelCfg.DEV_ID] : [])] : []),
+      ...(dataStore.read().owners || []),
+    ].map(String));
+    const fileAdmins = readJson(path.join(globalDataDir, "admins.json"), []);
+    const adminIds = new Set([
+      ...(baseConfig.admins || []), ...(Array.isArray(fileAdmins) ? fileAdmins : []),
+      ...(dataStore.read().admins || []),
+    ].map(String));
+    // no developer configured at all: admins act as developers so the bot is not locked
+    const isDeveloper = devIds.has(id) || (devIds.size === 0 && adminIds.has(id));
+    return { isDeveloper, isAdmin: isDeveloper || adminIds.has(id) };
+  }
+
+  const state = {
+    startTime: Date.now(),
+    loadData: dataStore.read,
+    saveData: dataStore.write,
+    store: dataStore,
+    timers: {},
+    hostingInfo: { platform: "Railway" },
+    botSentMessages: {},
+    legacyConfig: { BOT_NAME: sessionConfig.botName, PREFIX: sessionConfig.prefix, DATA_DIR: resolvedDataDir },
+    builtInNames: loaded,
+    customNames: [],
+    commandTable: {},
+    access: {},
+    getAccess,
+    sessionName,
+    dataDir: resolvedDataDir,
+  };
+
+  state.commandTable = toFelixTable(commands, state);
+
+  login({ appstate: normalizeAppState(appState), debug: false, dedupe: false, humanize: false }, (err, rawApi) => {
     if (err) {
       console.error(`[جلسة ${sessionName}] فشل تسجيل الدخول:`, err?.message || err);
       if (typeof onFail === "function") onFail(err);
       return;
     }
+    const api = wrapApi(rawApi);
 
     const botId =
       typeof api.getCurrentUserID === "function" ? api.getCurrentUserID() : "unknown";
@@ -90,7 +123,7 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
 
     for (const ev of events) {
       if (typeof ev.resumeAll === "function") {
-        ev.resumeAll(api, sessionConfig);
+        try { ev.resumeAll(api, sessionConfig); } catch (e) { console.error("resumeAll:", e?.message || e); }
       }
     }
 
@@ -98,24 +131,15 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
       onReady({ sessionName, botId, api, config: sessionConfig, events });
     }
 
-    api.listenMqtt(async (listenErr, event) => {
-      if (listenErr || !event) return;
+    api.listenMqtt(async (listenErr, rawEvent) => {
+      if (listenErr || !rawEvent) return;
+      const event = normalizeEvent(rawEvent);
 
       for (const ev of events) {
         try {
-          await ev.handle({
-            api,
-            event,
-            config: sessionConfig,
-            commands,
-            botId,
-            sessionName,
-          });
+          await ev.handle({ api, event, config: sessionConfig, commands, botId, sessionName, state });
         } catch (e) {
-          console.error(
-            `[جلسة ${sessionName}] خطأ في الحدث [${ev.name || "event"}]:`,
-            e?.message || e
-          );
+          console.error(`[جلسة ${sessionName}] خطأ في الحدث [${ev.name || "event"}]:`, e?.message || e);
         }
       }
     });

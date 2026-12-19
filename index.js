@@ -2,6 +2,10 @@
 
 const fs = require("fs");
 const path = require("path");
+if (process.env.FELIX_SESSION_ID) {
+  const _p = require("path");
+  process.env.SESSION_DATA_DIR = _p.join(process.env.FELIX_DATA_DIR || process.env.DATA_DIR || __dirname, "sessions", `acc${process.env.FELIX_SESSION_ID}`);
+}
 const config = require("./config");
 const { startSession } = require("./session_runner");
 const { startPanel } = require("./panel");

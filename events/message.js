@@ -1,60 +1,67 @@
 "use strict";
 
+const { sleep } = require("../lib/api_compat");
+
+async function isGroupAdmin(api, threadID, userID) {
+  try {
+    const info = await api.getThreadInfo(String(threadID));
+    return (info?.adminIDs || []).some((a) => String(a.id || a) === String(userID));
+  } catch { return false; }
+}
+
 module.exports = {
   name: "message",
-  async handle({ api, event, config, commands, botId }) {
-    if (!event || (event.type !== "message" && event.type !== "message_reply")) {
-      return;
-    }
+  async handle({ api, event, config, commands, botId, state }) {
+    if (!event || (event.type !== "message" && event.type !== "message_reply")) return;
 
     const rawBody = String(event.body || "").trim();
     if (!rawBody) return;
+
+    const senderId = String(event.senderID || "");
+    if (botId && senderId === String(botId)) return;
+
+    const data = state.loadData() || {};
+    const prefix = String(data.prefix || config.prefix || "/");
 
     let cmdName = "";
     let args = [];
     let usedPrefix = false;
 
-    if (rawBody.startsWith(config.prefix)) {
+    if (rawBody.startsWith(prefix)) {
       usedPrefix = true;
-      const parts = rawBody.slice(config.prefix.length).trim().split(/\s+/);
+      const parts = rawBody.slice(prefix.length).trim().split(/\s+/);
       cmdName = (parts.shift() || "").toLowerCase();
       args = parts;
     } else {
       const parts = rawBody.split(/\s+/);
-      const first = (parts.shift() || "").toLowerCase();
-      // أوامر مسموح تشغيلها بدون بادئة
-      if (["volt", "فولت", "nm", "اسم"].includes(first)) {
-        cmdName = first;
-        args = parts;
-      }
+      cmdName = (parts.shift() || "").toLowerCase();
+      args = parts;
     }
-
     if (!cmdName) return;
 
     const command = commands.get(cmdName);
     if (!command) return;
+    if (!usedPrefix && command.allowWithoutPrefix !== true) return;
 
-    if (!usedPrefix && command.allowWithoutPrefix === false) return;
+    const access = state.getAccess(senderId);
+    state.access = access;
 
-    const senderId = String(event.senderID || "");
-    if (command.adminOnly && !config.admins.includes(senderId)) {
-      await api.sendMessage(
-        "هذا الأمر مخصص للمشرفين فقط.",
-        event.threadID,
-        undefined,
-        event.messageID
-      );
-      return;
+    if (data.publicMode === false && !access.isDeveloper && !access.isAdmin) return;
+
+    const deny = async (text) => api.sendMessage(text, event.threadID, event.messageID).catch(() => {});
+    if (command.developerOnly && !access.isDeveloper) return deny("⛔ هذا الأمر للمطور فقط.");
+    if (command.adminOnly && !access.isAdmin && !access.isDeveloper) return deny("⛔ هذا الأمر مخصص للمشرفين فقط.");
+    if (command.groupAdminOnly && !access.isAdmin && !access.isDeveloper &&
+        !(await isGroupAdmin(api, event.threadID, senderId))) {
+      return deny("⛔ هذا الأمر لأدمن المجموعة فقط.");
     }
 
-    await command.execute({
-      api,
-      event,
-      args,
-      rawBody,
-      config,
-      commands,
-      botId,
-    });
+    try {
+      await command.execute({ api, event, args, rawBody, config, commands, botId, state: { ...state, access } });
+    } catch (err) {
+      console.error(`[أمر ${command.name}] خطأ:`, err?.stack || err?.message || err);
+      await sleep(0);
+      await deny(`❌ تعذر تنفيذ الأمر ${command.name}: ${String(err?.message || err).slice(0, 120)}`);
+    }
   },
 };
