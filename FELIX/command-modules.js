@@ -57,8 +57,8 @@ function listEdit(key, add) {
     saveData(data);
 
     // Keep bot-wide admins in the shared DATA_DIR file so every session sees the change.
-    if (key === "admins" && config?.DATA_DIR) {
-      const file = path.join(config.DATA_DIR, "admins.json");
+    if (key === "admins" && (config?.GLOBAL_DATA_DIR || config?.DATA_DIR)) {
+      const file = path.join((config.GLOBAL_DATA_DIR || config.DATA_DIR), "admins.json");
       let globalAdmins = [];
       try { globalAdmins = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
       const shared = new Set(Array.isArray(globalAdmins) ? globalAdmins.map(String) : []);
@@ -75,9 +75,9 @@ function listEdit(key, add) {
 const listShow = (key, title) => async (api, event, _a, _s, loadData, _save, _timers, config) => {
   const local = loadData()[key] || [];
   let list = local.map(String);
-  if (key === "admins" && config?.DATA_DIR) {
+  if (key === "admins" && (config?.GLOBAL_DATA_DIR || config?.DATA_DIR)) {
     try {
-      const shared = JSON.parse(fs.readFileSync(path.join(config.DATA_DIR, "admins.json"), "utf8"));
+      const shared = JSON.parse(fs.readFileSync(path.join((config.GLOBAL_DATA_DIR || config.DATA_DIR), "admins.json"), "utf8"));
       if (Array.isArray(shared)) list = [...new Set([...list, ...shared.map(String)])];
     } catch {}
   }
@@ -203,7 +203,7 @@ const commands = {
   },
 
   async backup(api, event, _a, _s, loadData, _sv, _t, config) {
-    const dir = config?.DATA_DIR;
+    const dir = (config?.GLOBAL_DATA_DIR || config?.DATA_DIR);
     if (!dir) return say(api, event, "تعذر تحديد مجلد البيانات.");
     const snap = {};
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json") && !x.startsWith("backup_"))) {
@@ -215,7 +215,7 @@ const commands = {
   },
 
   async restore(api, event, _a, _s, _l, _sv, _t, config) {
-    const dir = config?.DATA_DIR;
+    const dir = (config?.GLOBAL_DATA_DIR || config?.DATA_DIR);
     const files = dir ? fs.readdirSync(dir).filter((f) => /^backup_\d+\.json$/.test(f)).sort() : [];
     if (!files.length) return say(api, event, "لا توجد نسخة احتياطية.");
     const snap = JSON.parse(fs.readFileSync(path.join(dir, files[files.length - 1]), "utf8"));
