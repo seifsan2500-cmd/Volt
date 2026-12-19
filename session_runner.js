@@ -88,7 +88,7 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
     timers: {},
     hostingInfo: { platform: "Railway" },
     botSentMessages: {},
-    legacyConfig: { BOT_NAME: sessionConfig.botName, PREFIX: sessionConfig.prefix, DATA_DIR: resolvedDataDir },
+    legacyConfig: { BOT_NAME: sessionConfig.botName, PREFIX: sessionConfig.prefix, DATA_DIR: resolvedDataDir, GLOBAL_DATA_DIR: globalDataDir },
     builtInNames: loaded,
     customNames: [],
     commandTable: {},
