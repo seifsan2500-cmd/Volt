@@ -1,17 +1,17 @@
 "use strict";
 
 const sections = [
-  ["👑 OWNER COMMANDS", [
-    ["owner", "Show the primary owner/developer name and ID, plus any additional owners."],
-    ["addowner [ID]", "Grant owner privileges to another Facebook account. Only the primary developer can do this."],
-    ["delowner [ID]", "Remove an additional owner and revoke that account's owner privileges. The primary developer cannot be removed."],
-    ["addadmin [ID]", "Add a bot administrator who can help manage permitted bot commands."],
-    ["deladmin [ID]", "Remove an administrator and revoke their admin privileges."],
-    ["admins", "Show the owner and administrator IDs registered for this bot."],
-    ["setprefix [symbol]", "Change the character used at the start of commands, for example /setprefix !."],
-    ["reset", "Reset this chat's group-specific protections and automation to their defaults. Global owners, admins and the prefix are kept."]
+  ["👑 أوامر المالك والإدارة", [
+    ["owner", "عرض المالك الأساسي ومعرّفه وبقية المالكين."],
+    ["addowner [ID]", "منح صلاحيات المالك لحساب آخر. للمطوّر الأساسي فقط."],
+    ["delowner [ID]", "إزالة مالك إضافي. لا يمكن إزالة المطوّر الأساسي."],
+    ["addadmin [ID]", "إضافة أدمن للبوت."],
+    ["deladmin [ID]", "إزالة أدمن من البوت."],
+    ["admins", "عرض معرّفات المالكين والأدمن."],
+    ["setprefix [symbol]", "تغيير بادئة الأوامر، مثال: /setprefix !."],
+    ["reset", "إعادة إعدادات هذه المحادثة دون حذف المالكين أو الأدمن أو البادئة."]
   ]],
-  ["🤖 AUTOMATION COMMANDS", [
+  ["🤖 أوامر الأتمتة", [
     ["nm [text]", "Save and protect a group name. The bot restores the saved name if someone changes it. Use /nm off to stop name protection."],
     ["nm off", "Stop group-name protection and remove the saved name."],
     ["nick [text]", "Set the chosen nickname for group members and keep restoring it automatically. The bot and developer accounts are excluded. Use /nick off to stop."],
@@ -27,38 +27,38 @@ const sections = [
     ["setavatar", "Change the bot's profile picture by replying to an image with this command, or by attaching an image."],
     ["out", "Make the bot leave the current group. This command is developer-only."]
   ]],
-  ["💬 INTERACTION COMMANDS", [
-    ["help", "Display the command list and explain how to use each command."],
-    ["ping", "Measure the bot's response time and check whether it is responding."],
-    ["info", "Show general information about the current chat, including its name, ID, type and member count."],
-    ["id", "Show the current chat ID and your user ID, or the ID of a mentioned/provided user."],
-    ["profile [ID]", "Show the selected user's profile information. You can provide a user ID or mention the user."],
-    ["say [text]", "Make the bot send the exact text you provide."],
-    ["time", "Show the current date and time in the Africa/Cairo time zone."],
-    ["uptime", "Show how long the bot has been running, along with system and runtime statistics."],
-    ["mu [song name]", "Search YouTube, prepare the audio as an MP3, and send it as a Messenger audio attachment. Arabic aliases: أغنية / اغنية."]
+  ["💬 أوامر التفاعل", [
+    ["help", "عرض قائمة الأوامر وطريقة استخدامها."],
+    ["ping", "قياس سرعة استجابة البوت."],
+    ["info", "عرض اسم المحادثة ومعرّفها ونوعها وعدد أعضائها."],
+    ["id", "عرض معرّف المحادثة ومعرّفك أو معرّف شخص تحدده."],
+    ["profile [ID]", "عرض معلومات حساب مستخدم عبر معرّفه أو منشن."],
+    ["say [text]", "إرسال النص الذي تكتبه."],
+    ["time", "عرض التاريخ والوقت الحاليين."],
+    ["uptime", "عرض مدة تشغيل البوت ومعلومات النظام."],
+    ["mu [song name]", "البحث عن أغنية وإرسالها كملف صوتي. يتطلب yt-dlp وFFmpeg."]
   ]],
-  ["📋 CHAT MANAGEMENT COMMANDS", [
-    ["chats", "List the conversations and groups returned by the bot's Facebook account."],
-    ["chatinfo [ID]", "Show information about the current conversation, or provide a chat ID to inspect another conversation."],
-    ["send [ID] [text]", "Send a text message to the specified conversation ID. Restricted to owners and the primary developer."],
-    ["chathelp", "Display a short guide to the conversation-management commands."]
+  ["📋 إدارة المحادثات", [
+    ["chats", "عرض المحادثات والمجموعات المتاحة للحساب."],
+    ["chatinfo [ID]", "عرض تفاصيل المحادثة الحالية أو محادثة أخرى."],
+    ["send [ID] [text]", "إرسال رسالة إلى معرّف محادثة محدد."],
+    ["chathelp", "عرض شرح مختصر لأوامر إدارة المحادثات."]
   ]],
-  ["⚙️ BOT SETTINGS COMMANDS", [
-    ["status", "Show whether the bot is online, its uptime, activity totals and active timers."],
-    ["session", "Generate and send a the current session info: name, account ID, bot uptime and memory."],
-    ["settings", "Display the current bot settings, including prefix, public mode, nickname protection and auto-reply state."],
-    ["prefix", "Show the command prefix currently in use."],
-    ["logs", "Show command activity, error and unauthorized-command statistics."],
-    ["backup", "Save a backup of the bot's settings and current configuration."],
-    ["restore [file]", "Restore the latest settings backup, or specify a backup filename."],
-    ["open", "Allow everyone to use public commands. Developer-only."],
-    ["close", "Restrict command use to the primary developer. Developer-only."],
-    ["setbio [text]", "Change the bot account's profile bio, or clear it with /setbio clear."],
-    ["unsend", "Delete a bot message by replying to that message with this command."],
-    ["صامت تفعيل", "Developer-only: run commands in every group without confirmation replies. Reacting with 😠 to a bot message deletes it."],
-    ["صامت ايقاف", "Turn silent mode off."],
-    ["اوامر", "Send this command list together with the Volt image."]
+  ["⚙️ إعدادات البوت", [
+    ["status", "عرض حالة البوت ومدة التشغيل والإحصاءات."],
+    ["session", "عرض معلومات جلسة تسجيل الدخول والذاكرة."],
+    ["settings", "عرض إعدادات البوت الحالية."],
+    ["prefix", "عرض بادئة الأوامر الحالية."],
+    ["logs", "عرض السجلات والأخطاء."],
+    ["backup", "إنشاء نسخة احتياطية من الإعدادات."],
+    ["restore [file]", "استعادة أحدث نسخة احتياطية."],
+    ["open", "فتح الأوامر العامة (للمطوّر فقط)."],
+    ["close", "تقييد استخدام الأوامر (للمطوّر فقط)."],
+    ["setbio [text]", "تغيير نبذة حساب البوت أو حذفها."],
+    ["unsend", "حذف رسالة للبوت عبر الرد عليها بهذا الأمر."],
+    ["صامت تفعيل", "للمطوّر فقط: تنفيذ الأوامر دون رسائل تأكيد."],
+    ["صامت ايقاف", "إيقاف الوضع الصامت."],
+    ["اوامر", "إرسال قائمة الأوامر مع صورة Volt."]
   ]]
 ];
 
@@ -66,7 +66,7 @@ module.exports = (api, event, args, start, loadData, saveData, timers, config, h
   const prefix = String((loadData() || {}).prefix || "/");
   const available = new Set([...builtins, ...custom].map(String));
   const botName = String(config?.BOT_NAME || "𝐅̷̸̳̿𝐄̷̸̴̸̵̴̶̵̺̱̰𝐋̷̸̧̰̦̰𝐈̷̸̚𝐗̷̸̳̿ 『🇩🇪』");
-  const lines = [`🪽━━━━━━━━━━ VOLT ━━━━━━━━━━👑`, "                    COMMAND GUIDE", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"];
+  const lines = [`🪽━━━━━━━━━━ VOLT ━━━━━━━━━━👑`, "                    دليل الأوامر", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"];
   for (const [title, entries] of sections) {
     const active = entries.filter(([name]) => available.has(name.split(/[\s/]/, 1)[0]));
     if (!active.length) continue;
@@ -75,8 +75,8 @@ module.exports = (api, event, args, start, loadData, saveData, timers, config, h
   }
   const documented = sections.flatMap(([, entries]) => entries.map(([name]) => name.split(/[\s/]/, 1)[0]));
   const extra = [...new Set(custom)].filter(name => !documented.includes(name)).sort();
-  if (extra.length) lines.push("", "CUSTOM COMMANDS", ...extra.map(name => `${prefix}${name}`));
-  lines.push("", "DEVELOPER", `Name: ${config?.DEV_NAME || "VOLT DEVELOPER"}`, `Facebook: ${config?.DEV_PROFILE_URL || "غير محدد"}`);
-  lines.push("", "MUSIC: /mu [song name] searches YouTube and sends an MP3 audio attachment. The server needs yt-dlp and FFmpeg.", "ENGINE: configure a message and interval before starting its repeated sends.", "ANGEL units: ث = seconds; د = minutes (s and m are also accepted).", "AUTO-REPLY: add reply choices separated by |, then enable it in a chat with /autoreply on. One random reply is sent for every incoming message.");
+  if (extra.length) lines.push("", "أوامر إضافية", ...extra.map(name => `${prefix}${name}`));
+  lines.push("", "المطوّر", `الاسم: ${config?.DEV_NAME || "VOLT المطوّر"}`, `رابط فيسبوك: ${config?.DEV_PROFILE_URL || "غير محدد"}`);
+  lines.push("", "الموسيقى: /mu [اسم الأغنية] — يتطلب yt-dlp وFFmpeg.", "المحرّك: حدّد الرسالة والفاصل الزمني قبل التشغيل.", "وحدات angel: ث = ثوانٍ، د = دقائق (ويقبل s وm).", "الرد التلقائي: أضف الردود وافصل بينها بعلامة | ثم فعّله في المحادثة.");
   return api.sendMessage(lines.join("\n"), event.threadID);
 };
