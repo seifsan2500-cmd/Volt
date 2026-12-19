@@ -58,7 +58,7 @@ module.exports = {
         commandCategory: "Media",
         usages: "[اسم الفيديو]",
         cooldowns: 20,
-        aliases: ["فيديو"]
+        aliases: ["movie"]
     },
 
     run: async function ({ api, event, args }) {

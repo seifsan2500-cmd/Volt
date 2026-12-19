@@ -57,20 +57,15 @@ function clearThreadTimer(threadID) {
   }
 }
 
-function setThreadTitle(api, threadID, title) {
-  return new Promise((resolve) => {
-    if (typeof api.setTitle !== "function") return resolve(false);
-    try {
-      const maybePromise = api.setTitle(String(title), String(threadID), (err) => {
-        resolve(!err);
-      });
-      if (maybePromise && typeof maybePromise.then === "function") {
-        maybePromise.then(() => resolve(true)).catch(() => resolve(false));
-      }
-    } catch {
-      resolve(false);
-    }
-  });
+async function setThreadTitle(api, threadID, title) {
+  if (typeof api.setTitle !== "function") return false;
+  try {
+    const res = await api.setTitle(String(title), String(threadID));
+    return res !== false;
+  } catch (err) {
+    console.error("[nm] setTitle:", err?.message || err);
+    return false;
+  }
 }
 
 function scheduleRestore(api, threadID, delayMs) {
@@ -98,7 +93,15 @@ function scheduleRestore(api, threadID, delayMs) {
 
 async function runCommand({ api, event, args }) {
   const threadID = String(event.threadID || "");
-  if (!threadID || !args.length) return;
+  const reply = (text) => api.sendMessage(text, threadID, event.messageID).catch(() => {});
+  if (!threadID) return;
+  if (event.isGroup === false) return reply("⚠️ هذا الأمر يعمل في المجموعات فقط.");
+  if (!args.length) {
+    const g = loadStore()[threadID];
+    return reply(g?.enabled
+      ? `🔒 حماية الاسم مفعّلة: ${g.name}\nالمؤقت: ${Math.round((g.delayMs || 0) / 1000)} ثانية\nللإيقاف: nm off`
+      : "الاستخدام:\nnm [الاسم الجديد] — تغيير الاسم وحمايته\nnm مؤقت 10s — تأخير الإعادة\nnm off — إيقاف الحماية");
+  }
 
   const store = loadStore();
   const guard = getThreadGuard(store, threadID);
@@ -108,21 +111,24 @@ async function runCommand({ api, event, args }) {
     guard.enabled = false;
     clearThreadTimer(threadID);
     saveStore(store);
-    return;
+    return reply("✅ تم إيقاف حماية اسم المجموعة.");
   }
 
-  if (first === "مؤقت" && args[1]) {
+  if (first === "مؤقت" || first === "timer") {
     const parsed = parseDurationToMs(args[1]);
-    if (parsed === null) return;
+    if (parsed === null) return reply("❌ صيغة الوقت غير صحيحة. مثال: nm مؤقت 10s أو 2m");
     guard.delayMs = parsed;
     saveStore(store);
-    return;
+    return reply(`✅ سيُعاد الاسم بعد ${Math.round(parsed / 1000)} ثانية من تغييره.`);
   }
 
-  guard.name = args.join(" ").trim();
+  const name = args.join(" ").trim();
+  const ok = await setThreadTitle(api, threadID, name);
+  if (!ok) return reply("❌ تعذر تغيير اسم المجموعة. تأكد أن البوت عضو بالمجموعة وأن تعديل الاسم مسموح.");
+  guard.name = name;
   guard.enabled = true;
   saveStore(store);
-  await setThreadTitle(api, threadID, guard.name);
+  return reply(`✅ تم تغيير الاسم وتفعيل حمايته: ${name}`);
 }
 
 module.exports = {
