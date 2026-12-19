@@ -566,13 +566,13 @@ async function handle(req, res) {
       if (req.method === "GET") {
         let admins = [];
         try { admins = JSON.parse(fs.readFileSync(adminFile, "utf8")); } catch {}
-        return sendJson(res, 200, { admins: Array.isArray(admins) ? [...new Set(admins.map(String).filter(id => /^\\d{5,25}$/.test(id)))] : [] });
+        return sendJson(res, 200, { admins: Array.isArray(admins) ? [...new Set(admins.map(String).filter(id => /^[0-9]{5,25}$/.test(id)))] : [] });
       }
       if (req.method === "POST") {
         const body = await readBody(req);
         if (!Array.isArray(body.admins)) return sendJson(res, 400, { error: "قائمة الأدمن غير صالحة." });
         const raw = body.admins.map(value => String(value).trim()).filter(Boolean);
-        const invalid = raw.filter(id => !/^\\d{5,25}$/.test(id));
+        const invalid = raw.filter(id => !/^[0-9]{5,25}$/.test(id));
         if (invalid.length) return sendJson(res, 400, { error: "معرّفات الأدمن يجب أن تكون أرقام Facebook من 5 إلى 25 رقماً." });
         const list = [...new Set(raw)];
         writeJsonAtomic(adminFile, list);
