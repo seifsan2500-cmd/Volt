@@ -65,6 +65,7 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
     const panelCfg = readJson(path.join(globalDataDir, "config.json"), {});
     const sess = panelCfg.SESSIONS && panelCfg.SESSIONS[sessionId] || {};
     const devIds = new Set([
+      ...(Array.isArray(baseConfig.developers) ? baseConfig.developers : []),
       ...(Array.isArray(sess.DEV_IDS) ? sess.DEV_IDS : []),
       ...(sess.DEV_ID ? [sess.DEV_ID] : []),
       ...(sessionId === "1" || !sessionId ? [...(Array.isArray(panelCfg.DEV_IDS) ? panelCfg.DEV_IDS : []), ...(panelCfg.DEV_ID ? [panelCfg.DEV_ID] : [])] : []),
