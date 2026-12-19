@@ -283,7 +283,6 @@ function saveSessionConfig(id, body) {
   return getSessionConfig(id);
 }
 
-const restartHistory = new Map();
 const remoteBuffers = new Map();
 function remoteBuffer(sessionId, threadID) {
   const key = `${sessionId}:${threadID}`;
@@ -368,19 +367,10 @@ function startSession(id) {
   child.on("exit", (code, signal) => {
     pushLog(id, "panel", `توقفت الجلسة. code=${code ?? "null"}, signal=${signal || "-"}`);
     if (processes.get(id) === child) processes.delete(id);
-    if (child.stopRequested || code === 0 || process.env.PANEL_AUTO_RESTART !== "1") return;
     if (code === 3) {
       pushLog(id, "panel", `الجلسة ${id} توقفت لأن الكوكيز منتهية أو الحساب مقيّد. ارفع appState جديداً ثم شغّلها يدوياً.`);
-      return;
     }
-    const now = Date.now();
-    if (now - child.startedMs > 15 * 60000) restartHistory.set(id, []);
-    const history = restartHistory.get(id) || [];
-    history.push(now);
-    restartHistory.set(id, history);
-    const delay = Math.min(30 * 60000, 120000 * 2 ** Math.min(history.length - 1, 4));
-    pushLog(id, "panel", `إعادة تشغيل تلقائية للجلسة ${id} بعد ${Math.round(delay / 1000)} ثانية (المحاولة ${history.length}).`);
-    setTimeout(() => { if (!processes.get(id)) { try { startSession(id); } catch (e) { pushLog(id, "error", e.message); } } }, delay).unref?.();
+    // لا توجد إعادة تشغيل تلقائية: الجلسة تُشغَّل وتُوقَف يدوياً فقط.
   });
   return getStatus(id);
 }

@@ -80,7 +80,12 @@ module.exports = {
       await send({ body: `🎬 فيديو عشوائي (${query})`, attachment: fs.createReadStream(tempPath) });
     } catch (err) {
       console.error("[CMD فيديو ERROR]:", err?.message || err);
-      await send("❌ حدث خطأ أثناء جلب أو إرسال الفيديو.");
+      const status = err?.response?.status;
+      let why = err?.message || String(err);
+      if (status === 401 || status === 403) why = "مفتاح Pexels مرفوض (تأكد من PEXELS_API_KEY)";
+      else if (status === 429) why = "تجاوزت حد طلبات Pexels";
+      else if (status) why = `Pexels أعاد HTTP ${status}`;
+      await send(`❌ حدث خطأ أثناء جلب أو إرسال الفيديو.\nالسبب: ${String(why).slice(0, 200)}`);
     } finally {
       try { fs.unlinkSync(tempPath); } catch (_) {}
     }

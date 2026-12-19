@@ -3,7 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const baseConfig = require("./config");
-const fcaPrime = require("fca-prime");
+const fcaPrime = require("mostakim-fca");
 const { wrapApi } = require("./lib/api_compat");
 const { normalizeEvent } = require("./lib/events");
 const { createStore } = require("./lib/store");
@@ -16,7 +16,7 @@ const login =
     : fcaPrime?.login || fcaPrime?.fcaLogin || fcaPrime?.default;
 
 if (typeof login !== "function") {
-  throw new Error("تعذر العثور على دالة تسجيل الدخول داخل fca-prime.");
+  throw new Error("تعذر العثور على دالة تسجيل الدخول داخل mostakim-fca.");
 }
 
 function loadEvents() {
@@ -109,7 +109,12 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
 
   state.commandTable = toFelixTable(commands, state);
 
-  login({ appstate: normalizeAppState(appState), debug: false, dedupe: false, humanize: false }, (err, rawApi) => {
+  const normState = normalizeAppState(appState);
+  const loginArgs = [
+    { appState: normState },
+    { logLevel: "silent", selfListen: false, listenEvents: true, autoMarkRead: false, autoMarkDelivery: false, autoReconnect: true, online: false, forceLogin: false },
+  ];
+  login(...loginArgs, (err, rawApi) => {
     if (err) {
       console.error(`[جلسة ${sessionName}] فشل تسجيل الدخول:`, err?.message || err);
       if (typeof onFail === "function") onFail(err);
