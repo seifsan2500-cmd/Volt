@@ -195,3 +195,5 @@ body{background:var(--bg);color:var(--ink)}
 .chat-item:hover{background:#2a0808!important}
 .modal-secondary{background:var(--soft)!important;color:var(--ink)!important}
 input,textarea,select{background:#0f0f0f;color:#f5f5f5;border-color:#3a1212}
+
+.role-editor-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}.role-editor-row>label{min-width:100px;font-size:12px;font-weight:700}.role-uid{max-width:240px;direction:ltr;text-align:left}.role-editor-row .volt-admin-tags{flex-basis:100%;display:flex;gap:7px;flex-wrap:wrap}.role-editor-row .volt-tag{display:inline-flex;align-items:center;gap:8px}
