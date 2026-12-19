@@ -224,8 +224,8 @@ module.exports = {
   async handle({ api, event, config: cfg, botId, state }) {
     if (!event || event.type !== "message_reaction" || event.reaction !== "💠") return;
 
-    // senderID is the person reacting; userID identifies the message author.
-    const reactorId = String(event.senderID || "");
+    // senderID is the message author; userID is the person reacting.
+    const reactorId = String(event.userID || event.senderID || "");
     if (!reactorId || (botId && reactorId === String(botId))) return;
 
     const access = typeof state?.getAccess === "function"
