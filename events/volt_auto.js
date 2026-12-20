@@ -6,7 +6,7 @@ const config = require("../config");
 
 const DATA_FILE = path.join(config.dataDir, "volt_schedules.json");
 const activeTimers = new Map();
-const AUTO_REACTION_EMOJIS = ["🇷🇸", "🪽", "💠", "😂", "🇩🇪"];
+const AUTO_REACTION_EMOJIS = ["🇷🇸", "🪽", "💠", "🇩🇪"];
 const AUTO_REACTION_EVERY = 500;
 
 function isGroupMessage(event) {
