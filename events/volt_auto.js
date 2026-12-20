@@ -162,6 +162,13 @@ async function runCommand({ api, event, args }) {
   const store = loadStore();
   const state = getThreadState(store, threadID);
 
+  if (["ايقاف", "إيقاف", "off", "stop"].includes(String(args[0] || "").toLowerCase())) {
+    state.enabled = false;
+    stopThreadTimer(threadID);
+    saveStore(store);
+    return;
+  }
+
   if (!args.length) {
     if (state.enabled) {
       state.enabled = false;
@@ -183,7 +190,6 @@ async function runCommand({ api, event, args }) {
 
     state.enabled = true;
     saveStore(store);
-    await sendVoltMessage(api, threadID, "تم تفعيل فولت ✅", event.messageID);
     await sendVoltMessage(api, threadID, state.message);
     state.cursor = (state.cursor + 1) % state.intervalsMs.length;
     saveStore(store);
