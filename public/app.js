@@ -225,7 +225,7 @@
     }catch(e){if(msg)msg.textContent=e.message;}
     finally{event.target.value="";}
   });
-  const aiStatus=document.getElementById("wsAiStatus"),aiMsg=document.getElementById("wsAiMsg"),aiPrompt=document.getElementById("wsAiInstruction"),aiSuggestion=document.getElementById("wsAiSuggestion");
+
   async function loadAiStatus(){
     try{const d=await req("/api/ai/status");if(aiStatus){aiStatus.textContent=d.configured?"AI جاهز":"AI غير مضبوط";aiStatus.className="status-pill "+(d.configured?"online":"offline");}
       if(aiMsg)aiMsg.textContent=d.configured?"النموذج: "+d.model+" — الاقتراحات لا تُحفظ إلا بعد موافقتك.":"أضف OPENAI_API_KEY إلى متغيرات الاستضافة ثم أعد تشغيلها.";
