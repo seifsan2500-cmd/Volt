@@ -102,6 +102,7 @@ module.exports = async (api, event, args, startTime, loadData, saveData, automic
   if (!threadID) return;
 
   const data = loadData() || {};
+  const sendNotice = (...messageArgs) => data.silentMode ? Promise.resolve(undefined) : api["sendMessage"](...messageArgs);
   const prefix = String(data.prefix || "/");
   if (!data.nicknameProtections || typeof data.nicknameProtections !== "object" || Array.isArray(data.nicknameProtections)) {
     data.nicknameProtections = {};
@@ -122,7 +123,7 @@ module.exports = async (api, event, args, startTime, loadData, saveData, automic
     delete data.nicknameProtections[threadID];
     saveData(data);
 
-    return api.sendMessage(
+    return sendNotice(
       "🛑 Nickname protection stopped.\n🗑️ Saved nickname removed.\n👥 Current nicknames were not changed.",
       threadID
     );
@@ -131,7 +132,7 @@ module.exports = async (api, event, args, startTime, loadData, saveData, automic
   const nickname = args.slice(1).join(" ").trim();
 
   if (!nickname) {
-    return api.sendMessage(
+    return sendNotice(
       "👥 🛡️ Nickname protection\n\n" +
       "Set the nickname for all members and enable protection:\n" +
       `${prefix}nick [new nickname]\n\n` +
@@ -144,7 +145,7 @@ module.exports = async (api, event, args, startTime, loadData, saveData, automic
   }
 
   if (data.protected?.[threadID]?.active) {
-    return api.sendMessage(
+    return sendNotice(
       "⚠️ Another nickname protection is active in this chat. Turn it off first.",
       threadID
     );
@@ -193,7 +194,7 @@ module.exports = async (api, event, args, startTime, loadData, saveData, automic
         `[NICKNAME CACHE] Using saved member list for ${threadID}; age: ${Math.round(age / 1000)} seconds`
       );
     } else {
-      return api.sendMessage(
+      return sendNotice(
         "❌ Could not retrieve members, and no recent member cache is available. Wait for Facebook cooldown and try again.",
         threadID
       );
@@ -203,7 +204,7 @@ module.exports = async (api, event, args, startTime, loadData, saveData, automic
   data.nicknameProtections[threadID] = nickname;
   saveData(data);
 
-  const startMessage = await api.sendMessage(
+  const startMessage = await sendNotice(
     "🌷 Updating member nicknames...\n" +
     "👥 Members: " + members.length + "\n" +
     "⚡ Delay per member: 1.8 seconds\n" +
@@ -240,7 +241,7 @@ module.exports = async (api, event, args, startTime, loadData, saveData, automic
     ? `\n❌ Could not update ${failedMembers.length} members.\nIDs: ${failedMembers.slice(0, 15).join(", ")}${failedMembers.length > 15 ? " ..." : ""}`
     : "";
 
-  await api.sendMessage(
+  await sendNotice(
     `${completion}\n👥 Target members: ${members.length}` +
     `\n🔁 Saved nickname is checked and restored every 3 seconds.` +
     `\n📝 Saved nickname: [${nickname}]` + failedText,
