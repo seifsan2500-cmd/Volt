@@ -219,7 +219,7 @@ async function runCommand({ api, event, args }) {
     const action = String(args[1] || "قائمة").toLowerCase();
     if (["اضافة", "إضافة", "add"].includes(action)) {
       const id = String(args[2] || "").trim();
-      if (!/^\\d{5,25}$/.test(id)) return sendVoltMessage(api, threadID, "اكتب معرّفاً رقمياً صحيحاً: فولت ايدي اضافة [ID]");
+      if (!/^\d{5,25}$/.test(id)) return sendVoltMessage(api, threadID, "اكتب معرّفاً رقمياً صحيحاً: فولت ايدي اضافة [ID]");
       if (ids.includes(id)) return sendVoltMessage(api, threadID, "هذا المعرّف موجود بالفعل.");
       if (ids.length >= 15) return sendVoltMessage(api, threadID, "وصلت القائمة إلى الحد الأقصى (15 معرّفاً).");
       ids.push(id);
