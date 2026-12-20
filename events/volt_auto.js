@@ -227,7 +227,7 @@ async function runCommand({ api, event, args }) {
       saveStore(store);
       return sendVoltMessage(api, threadID, "تمت إضافة المعرّف.");
     }
-    if (["حذف", "remove", "del"].includes(action)) {
+    if (["حذف", "remove", "del"].includes(action) && args[2]) {
       const id = String(args[2] || "").trim();
       store.__global.ids = ids.filter(value => value !== id);
       saveStore(store);
@@ -239,7 +239,7 @@ async function runCommand({ api, event, args }) {
       return sendVoltMessage(api, threadID, "تم حذف جميع المعرّفات.");
     }
     return sendVoltMessage(api, threadID, ids.length
-      ? "المعرّفات المحفوظة (" + ids.length + "/15):\\n" + ids.map((id, i) => (i + 1) + ". " + id).join("\\n")
+      ? "المعرّفات المحفوظة (" + ids.length + "/15):\n" + ids.map((id, i) => (i + 1) + ". " + id).join("\n")
       : "قائمة المعرّفات فارغة. أضف عبر: فولت ايدي اضافة [ID]");
   }
   if (sub === "رسالة") {
