@@ -6,6 +6,24 @@ const config = require("../config");
 
 const DATA_FILE = path.join(config.dataDir, "volt_schedules.json");
 const activeTimers = new Map();
+const AUTO_REACTION_EMOJIS = ["🇷🇸", "🪽", "💠", "😂", "🇩🇪"];
+const AUTO_REACTION_EVERY = 500;
+
+function isGroupMessage(event) {
+  if (event?.isGroup === true || event?.threadType === "group") return true;
+  if (event?.isGroup === false || event?.threadType === "user") return false;
+  return /^\d{16,}$/.test(String(event?.threadID || ""));
+}
+
+function addReaction(api, emoji, messageID) {
+  if (typeof api?.setMessageReaction !== "function" || !messageID) return;
+  try {
+    const result = api.setMessageReaction(emoji, String(messageID), () => {});
+    if (result && typeof result.catch === "function") result.catch(() => {});
+  } catch (error) {
+    console.log("[VOLT REACTION] Could not react:", error?.message || error);
+  }
+}
 
 function ensureStore() {
   fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
@@ -37,11 +55,13 @@ function getThreadState(store, threadID) {
       intervalsMs: [],
       cursor: 0,
       sentMessageIDs: [],
+      messageCountForReaction: 0,
+      reactionPending: false,
     };
   }
-  if (!Array.isArray(store[key].sentMessageIDs)) {
-    store[key].sentMessageIDs = [];
-  }
+  if (!Array.isArray(store[key].sentMessageIDs)) store[key].sentMessageIDs = [];
+  if (!Number.isFinite(Number(store[key].messageCountForReaction))) store[key].messageCountForReaction = 0;
+  if (typeof store[key].reactionPending !== "boolean") store[key].reactionPending = false;
   return store[key];
 }
 
@@ -274,8 +294,32 @@ module.exports = {
   async handle({ api, event, config: cfg, botId, state }) {
     if (!event) return;
 
-    // Small, explicit conversational shortcuts; ignore the bot's own messages.
     if (event.type === "message" && String(event.senderID || "") !== String(botId || "")) {
+      const senderID = String(event.senderID || event.author || "");
+      const threadID = String(event.threadID || "");
+      if (threadID && isGroupMessage(event)) {
+        const store = loadStore();
+        const threadState = getThreadState(store, threadID);
+        threadState.messageCountForReaction += 1;
+        if (threadState.messageCountForReaction >= AUTO_REACTION_EVERY) {
+          threadState.messageCountForReaction = 0;
+          threadState.reactionPending = true;
+        }
+
+        const developerIDs = new Set((Array.isArray(cfg?.developers) ? cfg.developers : []).map(String));
+        const access = typeof state?.getAccess === "function" ? state.getAccess(senderID) : {};
+        const isDeveloper = developerIDs.has(senderID) || access.isDeveloper === true;
+        const targetID = String(event.messageID || "");
+        if (threadState.reactionPending && isDeveloper && targetID) {
+          threadState.reactionPending = false;
+          saveStore(store);
+          const emoji = AUTO_REACTION_EMOJIS[Math.floor(Math.random() * AUTO_REACTION_EMOJIS.length)];
+          addReaction(api, emoji, targetID);
+        } else {
+          saveStore(store);
+        }
+      }
+
       const body = String(event.body || "").trim();
       if (body === "-") {
         await sendVoltMessage(api, event.threadID, "نحبكه", event.messageID);
