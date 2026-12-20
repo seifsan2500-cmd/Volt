@@ -198,6 +198,50 @@ async function runCommand({ api, event, args }) {
   }
 
   const sub = args[0].toLowerCase();
+
+  // Persistent group-wide escape text and a bounded allow/deny reference list.
+  if (sub === "رسالة" && String(args[1] || "").toLowerCase() === "هروب") {
+    const message = args.slice(2).join(" ").trim();
+    store.__global = store.__global && typeof store.__global === "object" ? store.__global : {};
+    if (!message) {
+      return sendVoltMessage(api, threadID, store.__global.escapeMessage
+        ? "رسالة الهروب المحفوظة:\n" + store.__global.escapeMessage
+        : "لا توجد رسالة هروب محفوظة. اكتب: فولت رسالة هروب [النص]");
+    }
+    store.__global.escapeMessage = message.slice(0, 2000);
+    saveStore(store);
+    return sendVoltMessage(api, threadID, "تم حفظ رسالة الهروب.");
+  }
+
+  if (sub === "ايدي" || sub === "id" || sub === "ids") {
+    store.__global = store.__global && typeof store.__global === "object" ? store.__global : {};
+    const ids = Array.isArray(store.__global.ids) ? store.__global.ids.map(String) : [];
+    const action = String(args[1] || "قائمة").toLowerCase();
+    if (["اضافة", "إضافة", "add"].includes(action)) {
+      const id = String(args[2] || "").trim();
+      if (!/^\\d{5,25}$/.test(id)) return sendVoltMessage(api, threadID, "اكتب معرّفاً رقمياً صحيحاً: فولت ايدي اضافة [ID]");
+      if (ids.includes(id)) return sendVoltMessage(api, threadID, "هذا المعرّف موجود بالفعل.");
+      if (ids.length >= 15) return sendVoltMessage(api, threadID, "وصلت القائمة إلى الحد الأقصى (15 معرّفاً).");
+      ids.push(id);
+      store.__global.ids = ids;
+      saveStore(store);
+      return sendVoltMessage(api, threadID, "تمت إضافة المعرّف.");
+    }
+    if (["حذف", "remove", "del"].includes(action)) {
+      const id = String(args[2] || "").trim();
+      store.__global.ids = ids.filter(value => value !== id);
+      saveStore(store);
+      return sendVoltMessage(api, threadID, ids.includes(id) ? "تم حذف المعرّف." : "المعرّف غير موجود.");
+    }
+    if (["حذف_الكل", "مسح", "clear", "all"].includes(action) || (action === "حذف" && !args[2])) {
+      store.__global.ids = [];
+      saveStore(store);
+      return sendVoltMessage(api, threadID, "تم حذف جميع المعرّفات.");
+    }
+    return sendVoltMessage(api, threadID, ids.length
+      ? "المعرّفات المحفوظة (" + ids.length + "/15):\\n" + ids.map((id, i) => (i + 1) + ". " + id).join("\\n")
+      : "قائمة المعرّفات فارغة. أضف عبر: فولت ايدي اضافة [ID]");
+  }
   if (sub === "رسالة") {
     const msg = args.slice(1).join(" ").trim();
     if (!msg) return;
