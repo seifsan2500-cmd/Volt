@@ -190,6 +190,20 @@
           <textarea id="wsFileArea" class="volt-editor workspace-code" spellcheck="false" placeholder="اختر ملفاً من القائمة أو أنشئ ملفاً جديداً..."></textarea>
         </article>
 
+        <article class="panel-card volt-box" style="margin-top:14px">
+          <div class="volt-row">
+            <strong>ملف تسجيل الدخول appState</strong>
+            <select id="wsCookieSession" class="remote-select" style="width:auto">
+              <option value="1">الجلسة 1</option><option value="2">الجلسة 2</option><option value="3">الجلسة 3</option>
+            </select>
+            <button class="primary-btn" id="wsCookieSaveBtn" type="button">حفظ appState</button>
+            <button class="volt-cancel-btn" id="wsCookieCancelBtn" type="button">تراجع</button>
+            <span class="muted" id="wsCookieMsg"></span>
+          </div>
+          <textarea id="wsCookieArea" class="volt-editor" spellcheck="false" placeholder="محتوى JSON لملف appState..."></textarea>
+          <p class="field-hint">لا تعدّل بيانات تسجيل الدخول إلا إذا كنت تعرف تنسيق appState. يجب إيقاف الجلسة قبل استبدال ملفها.</p>
+        </article>
+
         <article class="panel-card volt-box workspace-ai-card">
           <div class="panel-heading"><div><span class="heading-mark purple">✧</span><div><h3>مساعد AI لتعديل البوت</h3><small>يقرأ الملف المحدد ويقترح نسخة معدلة دون تطبيقها تلقائياً.</small></div></div><span id="wsAiStatus" class="status-pill">جارٍ الفحص</span></div>
           <div class="field-group workspace-ai-prompt"><label for="wsAiInstruction">ما التعديل الذي تريده؟</label><textarea id="wsAiInstruction" placeholder="مثال: أضف أمراً جديداً يعرض وقت تشغيل البوت، مع الحفاظ على أسلوب الأوامر الحالي."></textarea></div>
