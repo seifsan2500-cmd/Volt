@@ -227,13 +227,13 @@ async function runCommand({ api, event, args }) {
       saveStore(store);
       return sendVoltMessage(api, threadID, "تمت إضافة المعرّف.");
     }
-    if (["حذف", "remove", "del"].includes(action) && args[2]) {
+    if (["حذف", "remove", "del"].includes(action) && args[2] && !["الكل", "كل"].includes(String(args[2]).toLowerCase())) {
       const id = String(args[2] || "").trim();
       store.__global.ids = ids.filter(value => value !== id);
       saveStore(store);
       return sendVoltMessage(api, threadID, ids.includes(id) ? "تم حذف المعرّف." : "المعرّف غير موجود.");
     }
-    if (["حذف_الكل", "مسح", "clear", "all"].includes(action) || (action === "حذف" && !args[2])) {
+    if (["حذف_الكل", "مسح", "clear", "all"].includes(action) || (["حذف", "remove", "del"].includes(action) && (!args[2] || ["الكل", "كل"].includes(String(args[2]).toLowerCase())))) {
       store.__global.ids = [];
       saveStore(store);
       return sendVoltMessage(api, threadID, "تم حذف جميع المعرّفات.");
