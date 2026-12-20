@@ -1,46 +1,5 @@
 "use strict";
-
-const os = require("os");
-
-function formatDuration(seconds) {
-  const total = Math.max(0, Math.floor(seconds));
-  const days = Math.floor(total / 86400);
-  const hours = Math.floor((total % 86400) / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const secs = total % 60;
-
-  const parts = [];
-  if (days) parts.push(`${days}ي`);
-  if (hours) parts.push(`${hours}س`);
-  if (minutes) parts.push(`${minutes}د`);
-  parts.push(`${secs}ث`);
-  return parts.join(" ");
-}
-
-function toMB(bytes) {
-  return (bytes / (1024 * 1024)).toFixed(1);
-}
-
-module.exports = {
-  name: "uptime",
-  aliases: ["ابتايم", "up"],
-  description: "عرض وقت التشغيل وإصدار Node والرام",
-  adminOnly: false,
-  async execute({ api, event, config }) {
-    const uptimeText = formatDuration(process.uptime());
-    const nodeVersion = process.version;
-    const rssMB = toMB(process.memoryUsage().rss);
-    const freeMB = toMB(os.freemem());
-    const totalMB = toMB(os.totalmem());
-
-    const text = [
-      `⚡ ${config.botName} — Uptime`,
-      `• وقت التشغيل: ${uptimeText}`,
-      `• إصدار Node: ${nodeVersion}`,
-      `• رام البوت (RSS): ${rssMB} MB`,
-      `• رام النظام: ${freeMB} MB متاح / ${totalMB} MB إجمالي`,
-    ].join("\n");
-
-    await api.sendMessage(text, event.threadID, undefined, event.messageID);
-  },
-};
+const os=require("os");
+function formatDuration(s){let n=Math.max(0,Math.floor(s));const units=[["يوم",86400],["ساعة",3600],["دقيقة",60],["ثانية",1]],out=[];for(const [label,size] of units){const v=Math.floor(n/size);n%=size;if(v)out.push(v+" "+label)}return out.join(" ")||"0 ثانية"}
+const mb=n=>(n/1048576).toFixed(1);
+module.exports={name:"uptime",aliases:["ابتايم","up"],description:"مدة تشغيل البوت ومعلومات الأداء",adminOnly:false,async execute({api,event,config}){const m=process.memoryUsage(),cpu=(os.cpus()[0]||{}).model||"غير معروف";const text=["⚡ "+(config?.botName||config?.BOT_NAME||"VOLT")+" — حالة التشغيل","━━━━━━━━━━━━━━━━━━","⏱️ مدة تشغيل البوت: "+formatDuration(process.uptime()),"🟢 إصدار Node.js: "+process.version,"💾 RAM العملية: "+mb(m.rss)+" MB","📦 Heap المستخدم: "+mb(m.heapUsed)+" / "+mb(m.heapTotal)+" MB","🧠 RAM النظام: "+mb(os.freemem())+" MB متاح / "+mb(os.totalmem())+" MB إجمالي","⚙️ المعالج: "+cpu,"🌐 النظام: "+os.platform()+" / "+os.arch(),"━━━━━━━━━━━━━━━━━━"].join("\n");return api.sendMessage(text,event.threadID,event.messageID)}};
