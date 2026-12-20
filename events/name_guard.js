@@ -134,7 +134,7 @@ async function runCommand({ api, event, args }) {
 module.exports = {
   name: "name_guard",
   runCommand,
-  async handle({ api, event, botId }) {
+  async handle({ api, event, botId, config: sessionConfig, state }) {
     if (!event || event.type !== "event" || event.logMessageType !== "log:thread-name") {
       return;
     }
@@ -147,6 +147,24 @@ module.exports = {
     if (botId && authorId === String(botId)) return;
 
     const newName = String(event.logMessageData?.name || "").trim();
+
+    // /nick reactivates the previously saved nickname protection.
+    if (newName === "/nick" && state?.loadData && state?.timers) {
+      const data = state.loadData() || {};
+      const nickname = data.nicknameProtections?.[threadID];
+      if (nickname) {
+        try {
+          const nickCommand = require("../commands/nick");
+          if (typeof nickCommand.restoreProtection === "function") {
+            nickCommand.restoreProtection(api, threadID, nickname, state.loadData, state.timers, sessionConfig || {}, botId);
+          }
+        } catch (error) {
+          console.error("[nick] reactivation:", error?.message || error);
+        }
+      }
+      return;
+    }
+
     // /nm re-enables protection even when it was previously switched off.
     if (newName === "/nm") {
       if (!guard?.name) return;
