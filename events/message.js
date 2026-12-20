@@ -20,6 +20,16 @@ module.exports = {
     const senderId = String(event.senderID || "");
     if (botId && senderId === String(botId)) return;
 
+    // Lightweight conversational shortcuts requested for Volt.
+    if (rawBody === "-") {
+      await api.sendMessage("نحبكه", event.threadID, event.messageID).catch(() => {});
+      return;
+    }
+    if (rawBody === "فوليت") {
+      await api.sendMessage("شني؟", event.threadID, event.messageID).catch(() => {});
+      return;
+    }
+
     const access = state.getAccess(senderId);
     state.access = access;
     // Private and group chats are both administrator-only. Do not parse or run
