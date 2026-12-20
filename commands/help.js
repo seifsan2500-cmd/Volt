@@ -21,6 +21,8 @@ const sections = [
     ["volt ايدي حذف [ID] / حذف الكل", "حذف معرّف أو مسح القائمة."],
     ["nick [text]", "Set the chosen nickname for group members and keep restoring it automatically. The bot and developer accounts are excluded. Use /nick off to stop."],
     ["nick off", "Stop nickname protection and remove the saved nickname; current nicknames are not changed by the stop command."],
+    ["صامت تفعيل / صامت ايقاف", "للمطوّر: إخفاء رسائل التأكيد الخاصة بأوامر الكنيات."],
+    ["تفاعل تلقائي", "بعد كل 500 رسالة في المجموعة، يضيف البوت تفاعلاً عشوائياً إلى رسالة المطوّر التالية."],
     ["angel [text] [min] [max]", "Send the chosen text repeatedly at random intervals between the minimum and maximum. Add ث for seconds or د for minutes, for example /angel Hello 10ث 2د. Also accepts s and m."],
     ["angel off", "Stop the random message sender in the current chat."],
     ["engine", "Manage the repeating-message engine: /engine message [text], /engine interval 30s, /engine start, /engine stop, /engine status, /engine clear."],
@@ -34,6 +36,7 @@ const sections = [
   ]],
   ["💬 أوامر التفاعل", [
     ["help", "عرض قائمة الأوامر وطريقة استخدامها."],
+    ["تفاعل [emoji]", "بالرد على رسالة، أضف 🇷🇸 أو 🪽 أو 💠 أو 😂 أو 🇩🇪."],
     ["ping", "قياس سرعة استجابة البوت."],
     ["info", "عرض اسم المحادثة ومعرّفها ونوعها وعدد أعضائها."],
     ["id", "عرض معرّف المحادثة ومعرّفك أو معرّف شخص تحدده."],
