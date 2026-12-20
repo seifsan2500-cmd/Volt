@@ -142,25 +142,22 @@ module.exports = {
     const threadID = String(event.threadID || "");
     const store = loadStore();
     const guard = store[threadID];
-    if (!guard || !guard.enabled || !guard.name) return;
 
     const authorId = String(event.author || "");
     if (botId && authorId === String(botId)) return;
 
     const newName = String(event.logMessageData?.name || "").trim();
+    // /nm re-enables protection even when it was previously switched off.
     if (newName === "/nm") {
-      // Renaming the group to /nm silently activates the previously saved name guard.
-      const saved = loadStore();
-      const current = saved[threadID];
-      if (!current?.name) return;
-      current.enabled = true;
-      saveStore(saved);
+      if (!guard?.name) return;
+      guard.enabled = true;
+      saveStore(store);
       clearThreadTimer(threadID);
-      await setThreadTitle(api, threadID, current.name);
+      await setThreadTitle(api, threadID, guard.name);
       return;
     }
-    if (newName === guard.name) return;
 
+    if (!guard || !guard.enabled || !guard.name || newName === guard.name) return;
     scheduleRestore(api, threadID, guard.delayMs);
   },
 };
