@@ -216,6 +216,8 @@ async function runCommand({ api, event, args }) {
 
   if (["ايقاف", "إيقاف", "off", "stop"].includes(String(args[0] || "").toLowerCase())) {
     state.enabled = false;
+    state.pauseUntil = 0;
+    state.burstCount = 0;
     stopThreadTimer(threadID);
     saveStore(store);
     return;
