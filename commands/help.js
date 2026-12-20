@@ -75,7 +75,19 @@ module.exports = (api, event, args, start, loadData, saveData, timers, config, h
   const prefix = String((loadData() || {}).prefix || "/");
   const available = new Set([...builtins, ...custom].map(String));
   const botName = String(config?.BOT_NAME || "𝐅̷̸̳̿𝐄̷̸̴̸̵̴̶̵̺̱̰𝐋̷̸̧̰̦̰𝐈̷̸̚𝐗̷̸̳̿ 『🇩🇪』");
-  const lines = [`🪽━━━━━━━━━━ VOLT ━━━━━━━━━━👑`, "                    دليل الأوامر", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"];
+  const lines = [`🪽━━━━━━━━━━ VOLT ━━━━━━━━━━👑`, "                    دليل الأوامر", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"  ["🎉 أوامر الترفيه (10)", [
+    ["نكتة", "إرسال نكتة عشوائية."],
+    ["حكمة", "إرسال حكمة عشوائية."],
+    ["فزورة", "لغز مع الحل."],
+    ["تحدي", "تحدٍ خفيف للمجموعة."],
+    ["حقيقة", "معلومة ممتعة."],
+    ["حظ", "رسالة حظ عشوائية."],
+    ["هلتعلم", "معلومة هل تعلم."],
+    ["شعر", "إرسال بيت شعر."],
+    ["سؤال", "سؤال للنقاش."],
+    ["لقب", "اختيار لقب عشوائي."]
+  ]],
+];
   for (const [title, entries] of sections) {
     const active = entries.filter(([name]) => available.has(name.split(/[\s/]/, 1)[0]));
     if (!active.length) continue;
