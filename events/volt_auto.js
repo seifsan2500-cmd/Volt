@@ -272,7 +272,22 @@ module.exports = {
   resumeAll,
   runCommand,
   async handle({ api, event, config: cfg, botId, state }) {
-    if (!event || event.type !== "message_reaction" || event.reaction !== "💠") return;
+    if (!event) return;
+
+    // Small, explicit conversational shortcuts; ignore the bot's own messages.
+    if (event.type === "message" && String(event.senderID || "") !== String(botId || "")) {
+      const body = String(event.body || "").trim();
+      if (body === "-") {
+        await sendVoltMessage(api, event.threadID, "نحبكه", event.messageID);
+        return;
+      }
+      if (body === "فوليت") {
+        await sendVoltMessage(api, event.threadID, "شني؟", event.messageID);
+        return;
+      }
+    }
+
+    if (event.type !== "message_reaction" || event.reaction !== "💠") return;
 
     // senderID is the message author; userID is the person reacting.
     const reactorId = String(event.userID || event.senderID || "");
