@@ -14,6 +14,11 @@ const sections = [
   ["🤖 أوامر الأتمتة", [
     ["nm [text]", "Save and protect a group name. The bot restores the saved name if someone changes it. Use /nm off to stop name protection."],
     ["nm off", "Stop group-name protection and remove the saved name."],
+    ["volt ايقاف", "إيقاف Volt بصمت في المحادثة الحالية."],
+    ["volt رسالة هروب [text]", "حفظ رسالة هروب مشتركة بين الجلسات."],
+    ["volt ايدي", "عرض قائمة المعرّفات المحفوظة (حتى 15)."],
+    ["volt ايدي اضافة [ID]", "إضافة معرّف إلى القائمة المحفوظة."],
+    ["volt ايدي حذف [ID] / حذف الكل", "حذف معرّف أو مسح القائمة."],
     ["nick [text]", "Set the chosen nickname for group members and keep restoring it automatically. The bot and developer accounts are excluded. Use /nick off to stop."],
     ["nick off", "Stop nickname protection and remove the saved nickname; current nicknames are not changed by the stop command."],
     ["angel [text] [min] [max]", "Send the chosen text repeatedly at random intervals between the minimum and maximum. Add ث for seconds or د for minutes, for example /angel Hello 10ث 2د. Also accepts s and m."],
