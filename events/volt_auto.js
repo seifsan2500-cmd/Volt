@@ -57,11 +57,15 @@ function getThreadState(store, threadID) {
       sentMessageIDs: [],
       messageCountForReaction: 0,
       reactionPending: false,
+      burstCount: 0,
+      pauseUntil: 0,
     };
   }
   if (!Array.isArray(store[key].sentMessageIDs)) store[key].sentMessageIDs = [];
   if (!Number.isFinite(Number(store[key].messageCountForReaction))) store[key].messageCountForReaction = 0;
   if (typeof store[key].reactionPending !== "boolean") store[key].reactionPending = false;
+  if (!Number.isFinite(Number(store[key].burstCount))) store[key].burstCount = 0;
+  if (!Number.isFinite(Number(store[key].pauseUntil))) store[key].pauseUntil = 0;
   return store[key];
 }
 
@@ -146,24 +150,52 @@ function stopThreadTimer(threadID) {
 function scheduleNext(api, threadID, store) {
   const key = String(threadID);
   stopThreadTimer(key);
-
   const state = store[key];
-  if (!state || !state.enabled || !state.message || !state.intervalsMs?.length) return;
+  if (!state || !state.enabled) return;
 
-  const delay = state.intervalsMs[state.cursor % state.intervalsMs.length];
+  const now = Date.now();
+  const paused = Number(state.pauseUntil || 0) > now;
+  const delay = paused
+    ? Number(state.pauseUntil) - now
+    : (state.message && state.intervalsMs?.length
+      ? state.intervalsMs[state.cursor % state.intervalsMs.length]
+      : null);
+  if (delay === null) return;
+
   const timer = setTimeout(async () => {
     const freshStore = loadStore();
     const freshState = freshStore[key];
-    if (!freshState || !freshState.enabled || !freshState.message) {
+    if (!freshState || !freshState.enabled) {
       stopThreadTimer(key);
       return;
     }
 
+    if (Number(freshState.pauseUntil || 0) > Date.now()) {
+      scheduleNext(api, key, freshStore);
+      return;
+    }
+
+    if (Number(freshState.pauseUntil || 0) > 0) {
+      freshState.pauseUntil = 0;
+      freshState.burstCount = 0;
+      const escapeText = String(freshStore.__global?.escapeMessage || "").trim();
+      saveStore(freshStore);
+      if (escapeText) await sendVoltMessage(api, key, escapeText);
+      scheduleNext(api, key, loadStore());
+      return;
+    }
+
+    if (!freshState.message || !freshState.intervalsMs?.length) return;
     await sendVoltMessage(api, key, freshState.message);
     freshState.cursor = (freshState.cursor + 1) % freshState.intervalsMs.length;
+    freshState.burstCount = Number(freshState.burstCount || 0) + 1;
+    if (freshState.burstCount >= 3) {
+      freshState.burstCount = 0;
+      freshState.pauseUntil = Date.now() + 16 * 60 * 1000;
+    }
     saveStore(freshStore);
     scheduleNext(api, key, freshStore);
-  }, delay);
+  }, Math.max(0, delay));
 
   activeTimers.set(key, timer);
 }
@@ -300,6 +332,13 @@ module.exports = {
       if (threadID && isGroupMessage(event)) {
         const store = loadStore();
         const threadState = getThreadState(store, threadID);
+        const savedIDs = Array.isArray(store.__global?.ids) ? store.__global.ids.map(String) : [];
+        if (savedIDs.includes(senderID) && threadState.enabled) {
+          threadState.burstCount = 0;
+          threadState.pauseUntil = Date.now() + 16 * 60 * 1000;
+          saveStore(store);
+          scheduleNext(api, threadID, store);
+        }
         threadState.messageCountForReaction += 1;
         if (threadState.messageCountForReaction >= AUTO_REACTION_EVERY) {
           threadState.messageCountForReaction = 0;
