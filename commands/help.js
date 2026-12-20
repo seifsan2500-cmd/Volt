@@ -22,7 +22,6 @@ const sections = [
     ["nick [text]", "Set the chosen nickname for group members and keep restoring it automatically. The bot and developer accounts are excluded. Use /nick off to stop."],
     ["nick off", "Stop nickname protection and remove the saved nickname; current nicknames are not changed by the stop command."],
     ["صامت تفعيل / صامت ايقاف", "للمطوّر: إخفاء رسائل التأكيد الخاصة بأوامر الكنيات."],
-    ["تفاعل تلقائي", "بعد كل 500 رسالة في المجموعة، يضيف البوت تفاعلاً عشوائياً إلى رسالة المطوّر التالية."],
     ["angel [text] [min] [max]", "Send the chosen text repeatedly at random intervals between the minimum and maximum. Add ث for seconds or د for minutes, for example /angel Hello 10ث 2د. Also accepts s and m."],
     ["angel off", "Stop the random message sender in the current chat."],
     ["engine", "Manage the repeating-message engine: /engine message [text], /engine interval 30s, /engine start, /engine stop, /engine status, /engine clear."],
@@ -86,6 +85,7 @@ module.exports = (api, event, args, start, loadData, saveData, timers, config, h
   const documented = sections.flatMap(([, entries]) => entries.map(([name]) => name.split(/[\s/]/, 1)[0]));
   const extra = [...new Set(custom)].filter(name => !documented.includes(name)).sort();
   if (extra.length) lines.push("", "أوامر إضافية", ...extra.map(name => `${prefix}${name}`));
+  lines.push("", "التفاعل التلقائي: بعد كل 500 رسالة في المجموعة، يضيف Volt تفاعلاً عشوائياً إلى رسالة المطوّر التالية.");
   lines.push("", "المطوّر", `الاسم: ${config?.DEV_NAME || "VOLT المطوّر"}`, `رابط فيسبوك: ${config?.DEV_PROFILE_URL || "غير محدد"}`);
   lines.push("", "الموسيقى: /mu [اسم الأغنية] — يتطلب yt-dlp وFFmpeg.", "المحرّك: حدّد الرسالة والفاصل الزمني قبل التشغيل.", "وحدات angel: ث = ثوانٍ، د = دقائق (ويقبل s وm).", "الرد التلقائي: أضف الردود وافصل بينها بعلامة | ثم فعّله في المحادثة.");
   return api.sendMessage(lines.join("\n"), event.threadID);
