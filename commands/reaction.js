@@ -11,7 +11,7 @@ module.exports = {
     const targetID = String(event.messageReply?.messageID || "");
     if (!ALLOWED.has(emoji)) {
       return api.sendMessage(
-        "اختر تفاعلاً من القائمة: 🇷🇸 🪽 💠 😂 🇩🇪\nاستخدم الأمر بالرد على الرسالة المطلوبة.",
+        "اختر تفاعلاً من القائمة: 🇷🇸 🪽 💠 🇩🇪\nاستخدم الأمر بالرد على الرسالة المطلوبة.",
         event.threadID,
         undefined,
         event.messageID
