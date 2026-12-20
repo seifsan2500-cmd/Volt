@@ -181,13 +181,74 @@
   document.getElementById("wsCookieSaveBtn")?.addEventListener("click",async()=>{try{await req("/api/cookies/"+cSel.value,{method:"POST",body:JSON.stringify({content:cArea.value})});cSnap=cArea.value;if(cMsg)cMsg.textContent="تم حفظ الكوكيز ✓";}catch(e){if(cMsg)cMsg.textContent=e.message;}});
   document.getElementById("wsCookieCancelBtn")?.addEventListener("click",()=>{cArea.value=cSnap;if(cMsg)cMsg.textContent="تم إلغاء التعديلات";});
   const fSel=document.getElementById("wsFileSelect"),fArea=document.getElementById("wsFileArea"),fMsg=document.getElementById("wsFileMsg");
+  const aiStatus=document.getElementById("wsAiStatus"),aiMsg=document.getElementById("wsAiMsg"),aiPrompt=document.getElementById("wsAiInstruction"),aiSuggestion=document.getElementById("wsAiSuggestion");
   let fSnap="";
-  async function loadFiles(){if(!fSel)return;try{const d=await req("/api/files");const files=d.files||[];fSel.innerHTML=files.map(p=>'<option value="'+p+'">'+p+'</option>').join("");if(files.length)await openFile(files[0]);}catch(e){if(fMsg)fMsg.textContent=e.message;}}
-  async function openFile(p){try{const d=await req("/api/files/read?path="+encodeURIComponent(p));fArea.value=d.content||"";fSnap=fArea.value;if(fMsg)fMsg.textContent=p;}catch(e){if(fMsg)fMsg.textContent=e.message;}}
+  async function loadFiles(selectPath){
+    if(!fSel)return;
+    try{
+      const d=await req("/api/files");
+      const files=d.files||[];
+      fSel.replaceChildren();
+      files.forEach(path=>{const option=document.createElement("option");option.value=path;option.textContent=path;fSel.appendChild(option);});
+      if(selectPath&&files.includes(selectPath))fSel.value=selectPath;
+      if(files.length){await openFile(fSel.value||files[0]);}
+      else {fArea.value="";fSnap="";if(fMsg)fMsg.textContent="لا توجد ملفات قابلة للتحرير.";}
+    }catch(e){if(fMsg)fMsg.textContent=e.message;}
+  }
+  async function openFile(path){
+    if(!path)return;
+    try{const d=await req("/api/files/read?path="+encodeURIComponent(path));fArea.value=d.content||"";fSnap=fArea.value;if(fMsg)fMsg.textContent=d.path;}
+    catch(e){if(fMsg)fMsg.textContent=e.message;}
+  }
   fSel?.addEventListener("change",()=>openFile(fSel.value));
-  document.getElementById("wsFileSaveBtn")?.addEventListener("click",async()=>{try{await req("/api/files/save",{method:"POST",body:JSON.stringify({path:fSel.value,content:fArea.value})});fSnap=fArea.value;if(fMsg)fMsg.textContent="تم حفظ الملف ✓";}catch(e){if(fMsg)fMsg.textContent=e.message;}});
-  document.getElementById("wsFileCancelBtn")?.addEventListener("click",()=>{fArea.value=fSnap;if(fMsg)fMsg.textContent="تم إلغاء التعديلات";});
-  document.querySelectorAll('.nav-item[data-view="workspace"]').forEach(b=>b.addEventListener("click",()=>{loadAdmins();loadCookie();loadFiles();}));
+  document.getElementById("wsFileSaveBtn")?.addEventListener("click",async()=>{
+    try{await req("/api/files/save",{method:"POST",body:JSON.stringify({path:fSel.value,content:fArea.value})});fSnap=fArea.value;if(fMsg)fMsg.textContent="تم حفظ الملف ✓";}
+    catch(e){if(fMsg)fMsg.textContent=e.message;}
+  });
+  document.getElementById("wsFileCancelBtn")?.addEventListener("click",()=>{fArea.value=fSnap;if(fMsg)fMsg.textContent="تم التراجع عن التعديلات غير المحفوظة.";});
+  document.getElementById("wsFilesRefreshBtn")?.addEventListener("click",()=>loadFiles(fSel?.value));
+  document.getElementById("wsCreateFileBtn")?.addEventListener("click",async()=>{
+    const path=(document.getElementById("wsNewFilePath")?.value||"").trim();
+    if(!path){if(fMsg)fMsg.textContent="اكتب مسار واسم الملف أولاً.";return;}
+    try{await req("/api/files/save",{method:"POST",body:JSON.stringify({path,content:fArea.value,create:true})});document.getElementById("wsNewFilePath").value="";await loadFiles(path);if(fMsg)fMsg.textContent="تم إنشاء الملف ✓";}
+    catch(e){if(fMsg)fMsg.textContent=e.message;}
+  });
+  document.getElementById("wsUploadFile")?.addEventListener("change",async event=>{
+    const file=event.target.files?.[0],msg=document.getElementById("wsUploadMsg");
+    if(!file)return;
+    if(file.size>4*1024*1024){if(msg)msg.textContent="حجم الملف أكبر من 4MB.";event.target.value="";return;}
+    try{
+      const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=()=>reject(new Error("تعذرت قراءة الملف."));reader.readAsDataURL(file);});
+      await req("/api/files/upload",{method:"POST",body:JSON.stringify({path:file.name,base64})});
+      if(msg)msg.textContent="تم رفع "+file.name+" ✓";
+      await loadFiles(file.name);
+    }catch(e){if(msg)msg.textContent=e.message;}
+    finally{event.target.value="";}
+  });
+  async function loadCookie(){if(!cSel||!cArea)return;try{const d=await req("/api/cookies/"+cSel.value);cArea.value=d.content||"";cSnap=cArea.value;if(cMsg)cMsg.textContent=d.file||"";}catch(e){if(cMsg)cMsg.textContent=e.message;}}
+  cSel?.addEventListener("change",loadCookie);
+  document.getElementById("wsCookieSaveBtn")?.addEventListener("click",async()=>{try{await req("/api/cookies/"+cSel.value,{method:"POST",body:JSON.stringify({content:cArea.value})});cSnap=cArea.value;if(cMsg)cMsg.textContent="تم حفظ الكوكيز ✓";}catch(e){if(cMsg)cMsg.textContent=e.message;}});
+  document.getElementById("wsCookieCancelBtn")?.addEventListener("click",()=>{cArea.value=cSnap;if(cMsg)cMsg.textContent="تم إلغاء التعديلات";});
+  async function loadAiStatus(){
+    try{const d=await req("/api/ai/status");if(aiStatus){aiStatus.textContent=d.configured?"AI جاهز":"AI غير مضبوط";aiStatus.className="status-pill "+(d.configured?"online":"offline");}
+      if(aiMsg)aiMsg.textContent=d.configured?"النموذج: "+d.model+" — الاقتراحات لا تُحفظ إلا بعد موافقتك.":"أضف OPENAI_API_KEY إلى متغيرات الاستضافة ثم أعد تشغيلها.";
+      const run=document.getElementById("wsAiRunBtn");if(run)run.disabled=!d.configured;
+    }catch(e){if(aiMsg)aiMsg.textContent=e.message;}
+  }
+  document.getElementById("wsAiRunBtn")?.addEventListener("click",async()=>{
+    const btn=document.getElementById("wsAiRunBtn");
+    if(!fSel?.value){if(aiMsg)aiMsg.textContent="اختر ملفاً أولاً.";return;}
+    if(!aiPrompt?.value.trim()){if(aiMsg)aiMsg.textContent="اكتب وصف التعديل المطلوب.";return;}
+    btn.disabled=true;btn.textContent="AI يعمل...";
+    try{const d=await req("/api/ai/suggest",{method:"POST",body:JSON.stringify({path:fSel.value,instruction:aiPrompt.value})});aiSuggestion.value=d.suggestion||"";if(aiMsg)aiMsg.textContent="اقتراح جاهز من "+d.model+" — راجعه قبل استخدامه.";}
+    catch(e){if(aiMsg)aiMsg.textContent=e.message;}
+    finally{btn.disabled=false;btn.textContent="اطلب اقتراحاً من AI";}
+  });
+  document.getElementById("wsAiUseBtn")?.addEventListener("click",()=>{
+    if(!aiSuggestion?.value.trim()){if(aiMsg)aiMsg.textContent="لا يوجد اقتراح لنقله.";return;}
+    fArea.value=aiSuggestion.value;if(fMsg)fMsg.textContent="تم نقل الاقتراح إلى المحرر — لم يُحفظ بعد.";
+  });
+  document.querySelectorAll('.nav-item[data-view="workspace"]').forEach(b=>b.addEventListener("click",()=>{loadCookie();loadFiles();loadAiStatus();}));
 
   const roleState={admins:[],developers:[],owners:[]},roleSnapshot={admins:[],developers:[],owners:[]};
   function renderRoleList(key){
