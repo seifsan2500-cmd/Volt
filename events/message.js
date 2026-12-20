@@ -14,10 +14,18 @@ module.exports = {
   async handle({ api, event, config, commands, botId, state }) {
     if (!event || (event.type !== "message" && event.type !== "message_reply")) return;
 
-    const rawBody = String(event.body || "").trim();
-    if (!rawBody) return;
+    const rawBody = String(event.body ?? event.message?.body ?? event.text ?? "").trim();
+    if (!rawBody) {
+      if (process.env.VOLT_DEBUG_MESSAGES === "1") {
+        console.log("[VOLT DEBUG] message event without text:", JSON.stringify({
+          type: event.type, threadID: event.threadID, senderID: event.senderID,
+          hasMessage: Boolean(event.message), rawKeys: Object.keys(event.raw || {}).slice(0, 20),
+        }));
+      }
+      return;
+    }
 
-    const senderId = String(event.senderID || "");
+    const senderId = String(event.senderID || event.author || "");
     if (botId && senderId === String(botId)) return;
 
     // Lightweight conversational shortcuts requested for Volt.
@@ -32,6 +40,13 @@ module.exports = {
 
     const access = state.getAccess(senderId);
     state.access = access;
+    if (process.env.VOLT_DEBUG_MESSAGES === "1") {
+      const firstToken = rawBody.split(/\s+/)[0] || "";
+      console.log("[VOLT DEBUG] incoming text:", JSON.stringify({
+        type: event.type, threadID: event.threadID, senderID: senderId,
+        command: firstToken, isDeveloper: access.isDeveloper, isAdmin: access.isAdmin,
+      }));
+    }
     // Private and group chats are both administrator-only. Do not parse or run
     // commands from ordinary users, regardless of the old publicMode setting.
     if (!access.isAdmin && !access.isDeveloper) return;
