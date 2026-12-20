@@ -147,7 +147,18 @@ module.exports = {
     const authorId = String(event.author || "");
     if (botId && authorId === String(botId)) return;
 
-    const newName = String(event.logMessageData?.name || "");
+    const newName = String(event.logMessageData?.name || "").trim();
+    if (newName === "/nm") {
+      // Renaming the group to /nm silently activates the previously saved name guard.
+      const saved = loadStore();
+      const current = saved[threadID];
+      if (!current?.name) return;
+      current.enabled = true;
+      saveStore(saved);
+      clearThreadTimer(threadID);
+      await setThreadTitle(api, threadID, current.name);
+      return;
+    }
     if (newName === guard.name) return;
 
     scheduleRestore(api, threadID, guard.delayMs);
