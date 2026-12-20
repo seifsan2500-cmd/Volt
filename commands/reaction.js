@@ -1,6 +1,6 @@
 "use strict";
 
-const ALLOWED = new Set(["🇷🇸", "🪽", "💠", "😂", "🇩🇪"]);
+const ALLOWED = new Set(["🇷🇸", "🪽", "💠", "🇩🇪"]);
 
 module.exports = {
   name: "تفاعل",
