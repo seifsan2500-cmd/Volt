@@ -134,7 +134,7 @@ async function runCommand({ api, event, args }) {
 module.exports = {
   name: "name_guard",
   runCommand,
-  async handle({ api, event, botId }) {
+  async handle({ api, event, botId, config: sessionConfig, state }) {
     if (!event || event.type !== "event" || event.logMessageType !== "log:thread-name") {
       return;
     }
@@ -142,25 +142,40 @@ module.exports = {
     const threadID = String(event.threadID || "");
     const store = loadStore();
     const guard = store[threadID];
-    if (!guard || !guard.enabled || !guard.name) return;
 
     const authorId = String(event.author || "");
     if (botId && authorId === String(botId)) return;
 
     const newName = String(event.logMessageData?.name || "").trim();
-    if (newName === "/nm") {
-      // Renaming the group to /nm silently activates the previously saved name guard.
-      const saved = loadStore();
-      const current = saved[threadID];
-      if (!current?.name) return;
-      current.enabled = true;
-      saveStore(saved);
-      clearThreadTimer(threadID);
-      await setThreadTitle(api, threadID, current.name);
+
+    // /nick reactivates the previously saved nickname protection.
+    if (newName === "/nick" && state?.loadData && state?.timers) {
+      const data = state.loadData() || {};
+      const nickname = data.nicknameProtections?.[threadID];
+      if (nickname) {
+        try {
+          const nickCommand = require("../commands/nick");
+          if (typeof nickCommand.restoreProtection === "function") {
+            nickCommand.restoreProtection(api, threadID, nickname, state.loadData, state.timers, sessionConfig || {}, botId);
+          }
+        } catch (error) {
+          console.error("[nick] reactivation:", error?.message || error);
+        }
+      }
       return;
     }
-    if (newName === guard.name) return;
 
+    // /nm re-enables protection even when it was previously switched off.
+    if (newName === "/nm") {
+      if (!guard?.name) return;
+      guard.enabled = true;
+      saveStore(store);
+      clearThreadTimer(threadID);
+      await setThreadTitle(api, threadID, guard.name);
+      return;
+    }
+
+    if (!guard || !guard.enabled || !guard.name || newName === guard.name) return;
     scheduleRestore(api, threadID, guard.delayMs);
   },
 };

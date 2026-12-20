@@ -1,24 +1,25 @@
 "use strict";
 
-const fs = require("fs");
-const path = require("path");
-const help = require("./help");
-
-const IMAGE = path.join(__dirname, "..", "assets", "volt.jpg");
-
-// اوامر — sends the command list together with the Volt image.
 module.exports = {
   name: "اوامر",
-  aliases: ["أوامر", "commands", "cmds"],
-  description: "قائمة الأوامر مع الصورة",
+  aliases: ["أوامر", "commands", "cmds", "اوامر فولت"],
+  description: "عرض جميع أوامر Volt",
   allowWithoutPrefix: true,
   async execute({ api, event, state }) {
-    let text = "";
-    const collector = { sendMessage: async (t) => { text = String(t); } };
-    await help(collector, event, ["help"], state.startTime, state.loadData, state.saveData, state.timers,
-      state.legacyConfig, state.hostingInfo, state.botSentMessages, null, state.builtInNames, state.customNames);
-    const msg = { body: text };
-    if (fs.existsSync(IMAGE)) msg.attachment = fs.createReadStream(IMAGE);
-    return api.sendMessage(msg, event.threadID, event.messageID);
+    const names = [...new Set((state.builtInNames || []).map(String))]
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b, "ar"));
+    const lines = [];
+    for (let i = 0; i < names.length; i += 5) {
+      lines.push(names.slice(i, i + 5).map(name => "♕ " + name).join(" | "));
+    }
+    const body = [
+      "♕ VOLT — قائمة الأوامر",
+      "━━━━━━━━━━━━━━━━━━",
+      lines.join("\n"),
+      "",
+      "عدد الأوامر: " + names.length
+    ].join("\n");
+    return api.sendMessage(body, event.threadID, event.messageID);
   },
 };
