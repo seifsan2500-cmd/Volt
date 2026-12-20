@@ -63,14 +63,43 @@
     `).join("");
   }
 
+  let logRequestId = 0;
   async function loadLogs(id = currentLogSession) {
-    currentLogSession = id;
-    const data = await api(`/api/sessions/${id}/logs?limit=250`).catch(() => null);
-    if (!data || !terminalBody) return;
-    const lines = data.logs || [];
-    terminalBody.innerHTML = lines.length
-      ? lines.map(l => `<div>[${l.time}] [${l.stream}] ${l.text}</div>`).join("")
-      : `<div class="terminal-empty">لا توجد سجلات بعد.</div>`;
+    currentLogSession = String(id);
+    if (!terminalBody) return;
+    const requestId = ++logRequestId;
+    terminalBody.replaceChildren();
+    const loading = document.createElement("div");
+    loading.className = "terminal-empty";
+    loading.textContent = "جارٍ تحميل السجلات...";
+    terminalBody.appendChild(loading);
+
+    try {
+      const data = await api(`/api/sessions/${encodeURIComponent(currentLogSession)}/logs?limit=250`);
+      if (requestId !== logRequestId) return;
+      if (!data || !Array.isArray(data.logs)) throw new Error("استجابة السجلات غير صالحة");
+      terminalBody.replaceChildren();
+      if (!data.logs.length) {
+        const empty = document.createElement("div");
+        empty.className = "terminal-empty";
+        empty.textContent = "لا توجد سجلات بعد.";
+        terminalBody.appendChild(empty);
+        return;
+      }
+      for (const item of data.logs) {
+        const line = document.createElement("div");
+        line.textContent = `[${item.time || "--"}] [${item.stream || "log"}] ${item.text ?? ""}`;
+        terminalBody.appendChild(line);
+      }
+      terminalBody.scrollTop = terminalBody.scrollHeight;
+    } catch (error) {
+      if (requestId !== logRequestId) return;
+      terminalBody.replaceChildren();
+      const failed = document.createElement("div");
+      failed.className = "terminal-empty";
+      failed.textContent = `تعذر تحميل السجل: ${error.message || "خطأ غير معروف"}`;
+      terminalBody.appendChild(failed);
+    }
   }
 
   async function refreshStatus() {
@@ -150,6 +179,7 @@
   });
 
   refreshBtn?.addEventListener("click", refreshStatus);
+  document.getElementById("clearLogsViewRefresh")?.addEventListener("click", () => loadLogs(currentLogSession));
   document.getElementById("startAllBtn")?.addEventListener("click", async () => {
     for (const id of ["1", "2", "3"]) await api(`/api/sessions/${id}/start`, { method: "POST" }).catch(() => {});
     refreshStatus();
