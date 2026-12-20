@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c0c0c">
   <title>EDWIN × VOLT — Control Center</title>
-  <link rel="stylesheet" href="/style.css?v=5">
+  <link rel="stylesheet" href="/style.css?v=6">
 </head>
 <body>
   <div id="loginView" class="login-shell">
@@ -41,7 +41,7 @@
         <button class="nav-item" data-view="remote"><span class="nav-icon">⌘</span> أوامر عن بعد</button>
         <button class="nav-item" data-view="music"><span class="nav-icon">♫</span> مركز الموسيقى</button>
         <button class="nav-item" data-view="system"><span class="nav-icon">⚙</span> النظام والصلاحيات</button>
-        <button class="nav-item" data-view="workspace"><span class="nav-icon">✎</span> الملفات والكوكيز</button>
+        <button class="nav-item" data-view="workspace"><span class="nav-icon">✎</span> الملفات و AI</button>
       </nav>
       <div class="side-bottom">
         <div class="server-mini"><span class="pulse-dot"></span><div><b>النظام متصل</b><small>لوحة التحكم تعمل</small></div></div>
@@ -165,35 +165,37 @@
       </section>
       <section id="workspaceView" class="view-section hidden">
         <div class="hero-heading">
-          <div><div class="eyebrow">FILES / ADMINS / COOKIES</div><h1>إدارة <span>الأدمن والكوكيز</span></h1><p>أضف أدمن، غيّر الكوكيز، واحفظ أو ألغِ التعديلات.</p></div>
+          <div><div class="eyebrow">AI / FILE WORKSPACE</div><h1>مساحة <span>العمل والملفات</span></h1><p>ارفع ملفات المشروع، أنشئ ملفات جديدة، واطلب من AI اقتراح تعديلات تراجعها قبل الحفظ.</p></div>
         </div>
-
-
-
-        <article class="panel-card volt-box" style="margin-top:14px">
-          <div class="volt-row">
-            <strong>2) تغيير الكوكيز (appState)</strong>
-            <select id="wsCookieSession" class="remote-select" style="width:auto">
-              <option value="1">الجلسة 1</option>
-              <option value="2">الجلسة 2</option>
-              <option value="3">الجلسة 3</option>
-            </select>
-            <button class="primary-btn" id="wsCookieSaveBtn" type="button">حفظ الكوكيز</button>
-            <button class="volt-cancel-btn" id="wsCookieCancelBtn" type="button">إلغاء الحفظ</button>
-            <span class="muted" id="wsCookieMsg"></span>
+        <article class="panel-card volt-box workspace-tools">
+          <div class="workspace-tool-head"><div><strong>إضافة أو رفع ملف</strong><p class="field-hint">الأنواع المدعومة: JS وJSON وCSS وHTML وTXT وMD وYAML. الحد الأقصى للرفع 4MB.</p></div></div>
+          <div class="workspace-file-actions">
+            <input id="wsNewFilePath" class="remote-select" placeholder="مسار ملف جديد، مثال: commands/new.js">
+            <button class="primary-btn" id="wsCreateFileBtn" type="button">إنشاء ملف</button>
+            <label class="upload-file-label" for="wsUploadFile">اختيار ملف للرفع</label>
+            <input id="wsUploadFile" type="file" accept=".js,.cjs,.mjs,.json,.md,.txt,.css,.html,.yml,.yaml">
           </div>
-          <textarea id="wsCookieArea" class="volt-editor" placeholder="الصق JSON الكوكيز هنا..."></textarea>
+          <div class="field-hint" id="wsUploadMsg">لن يتم استبدال ملف موجود عند الرفع؛ اختر اسماً جديداً.</div>
         </article>
 
-        <article class="panel-card volt-box" style="margin-top:14px">
-          <div class="volt-row">
-            <strong>3) تعديل ملفات البوت</strong>
+        <article class="panel-card volt-box workspace-editor-card">
+          <div class="volt-row workspace-editor-toolbar">
+            <strong>محرر ملفات البوت</strong>
             <select id="wsFileSelect" class="remote-select" style="min-width:220px;direction:ltr;text-align:left"></select>
             <button class="primary-btn" id="wsFileSaveBtn" type="button">حفظ الملف</button>
-            <button class="volt-cancel-btn" id="wsFileCancelBtn" type="button">إلغاء الحفظ</button>
+            <button class="volt-cancel-btn" id="wsFileCancelBtn" type="button">تراجع</button>
+            <button class="volt-cancel-btn" id="wsFilesRefreshBtn" type="button">تحديث القائمة</button>
             <span class="muted" id="wsFileMsg"></span>
           </div>
-          <textarea id="wsFileArea" class="volt-editor" placeholder="محتوى الملف..."></textarea>
+          <textarea id="wsFileArea" class="volt-editor workspace-code" spellcheck="false" placeholder="اختر ملفاً من القائمة أو أنشئ ملفاً جديداً..."></textarea>
+        </article>
+
+        <article class="panel-card volt-box workspace-ai-card">
+          <div class="panel-heading"><div><span class="heading-mark purple">✧</span><div><h3>مساعد AI لتعديل البوت</h3><small>يقرأ الملف المحدد ويقترح نسخة معدلة دون تطبيقها تلقائياً.</small></div></div><span id="wsAiStatus" class="status-pill">جارٍ الفحص</span></div>
+          <div class="field-group workspace-ai-prompt"><label for="wsAiInstruction">ما التعديل الذي تريده؟</label><textarea id="wsAiInstruction" placeholder="مثال: أضف أمراً جديداً يعرض وقت تشغيل البوت، مع الحفاظ على أسلوب الأوامر الحالي."></textarea></div>
+          <div class="modal-actions"><button class="primary-btn" id="wsAiRunBtn" type="button">اطلب اقتراحاً من AI</button><span class="field-hint" id="wsAiMsg">يتطلب ضبط OPENAI_API_KEY في متغيرات الاستضافة.</span></div>
+          <div class="field-group workspace-ai-prompt"><label for="wsAiSuggestion">الاقتراح للمراجعة</label><textarea id="wsAiSuggestion" class="volt-editor workspace-code" spellcheck="false" placeholder="سيظهر اقتراح AI هنا. راجعه قبل استخدامه."></textarea></div>
+          <div class="modal-actions"><button class="primary-btn" id="wsAiUseBtn" type="button">استخدم الاقتراح في المحرر</button><span class="field-hint">بعد نقله إلى المحرر اضغط «حفظ الملف» لتطبيقه. لا ينفذ AI الكود ولا يعيد تشغيل البوت.</span></div>
         </article>
       </section>
     
@@ -208,7 +210,7 @@
   </div>
 
   <div id="toastArea" class="toast-area" aria-live="polite"></div>
-  <script src="/app.js?v=5" defer></script>
+  <script src="/app.js?v=6" defer></script>
   <script src="/remote.js" defer></script>
 </body>
 </html>
