@@ -399,7 +399,8 @@ async function waitForSessionReady(id, timeoutMs = 25000) {
   const recent = (output.get(id) || []).slice(-8).map(line => line.text).join("\\n");
   throw new Error(recent || `الجلسة ${id} بدأت لكن لم يصل تأكيد اتصال Messenger خلال 25 ثانية. راجع سجل النشاط.`);
 }
-\nfunction stopSession(id) {
+
+function stopSession(id) {
   const child = processes.get(id);
   if (!child || child.exitCode !== null || child.signalCode !== null) {
     throw new Error(`الجلسة ${id} متوقفة بالفعل.`);
