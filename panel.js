@@ -269,7 +269,7 @@ function saveSessionConfig(id, body) {
   const adminIds = [...new Set(rawAdmins.map(value => String(value).trim()).filter(Boolean))];
   if (adminIds.some(value => !/^[0-9]{5,25}$/.test(value))) throw new Error("كل معرّفات الأدمن يجب أن تكون أرقام فيسبوك من 5 إلى 25 رقماً.");
   if (adminIds.length > 50) throw new Error("الحد الأقصى 50 أدمن لكل جلسة.");
-  const rawIds = Array.isArray(body.developerIds) ? body.developerIds : String(body.developerIds || "").split(/[\s,;]+/);
+  const rawIds = Array.isArray(body.developerIds) ? body.developerIds : (body.developerIds == null ? (current.DEV_IDS || [current.DEV_ID].filter(Boolean)) : String(body.developerIds).split(/[\s,;]+/));
   const developerIds = [...new Set(rawIds.map(value => String(value).trim()).filter(Boolean))];
   if (developerIds.some(value => !/^[0-9]{5,25}$/.test(value))) {
     throw new Error("كل معرّفات المطورين يجب أن تكون أرقام فيسبوك من 5 إلى 25 رقماً.");
