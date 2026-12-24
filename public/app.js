@@ -135,6 +135,24 @@
     await api(`/api/sessions/${id}/${action}`, { method: "POST" }).catch(e => alert(e.message));
     refreshStatus();
   };
+  document.getElementById("startAllSessionsBtn")?.addEventListener("click", async () => {
+    const btn = document.getElementById("startAllSessionsBtn");
+    const msg = document.getElementById("startAllSessionsMsg");
+    btn.disabled = true;
+    if (msg) msg.textContent = "جارٍ بدء تشغيل الجلسات الثلاث...";
+    try {
+      const result = await api("/api/sessions/start-all", { method: "POST" });
+      const lines = (result.results || []).map(item => item.ok
+        ? `الجلسة ${item.id}: ${item.alreadyRunning ? "تعمل بالفعل" : "بدأ التشغيل"}`
+        : `الجلسة ${item.id}: ${item.error}`);
+      if (msg) msg.textContent = lines.join(" | ");
+      await refreshStatus();
+    } catch (error) {
+      if (msg) msg.textContent = error.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   document.querySelectorAll("[data-goto]").forEach(btn => btn.addEventListener("click", () => {
     const target = btn.dataset.goto;
