@@ -118,6 +118,45 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
       return;
     }
     const api = wrapApi(rawApi);
+
+    // Persist refreshed cookies: Facebook may rotate appState during a live session.
+    // Keep the exact same file the panel uses to start this account next time.
+    const appStateFile = process.env.FELIX_APPSTATE_FILE || path.join(resolvedDataDir, "VoltState.json");
+    let appStateSaveTimer = null;
+    function persistAppState(reason = "periodic") {
+      try {
+        if (typeof rawApi.getAppState !== "function") return false;
+        const current = rawApi.getAppState();
+        const cookies = Array.isArray(current) ? current : current?.cookies;
+        if (!Array.isArray(cookies) || cookies.length === 0) {
+          console.warn(`[جلسة ${sessionName}] لم يتم حفظ appState (${reason}): الكوكيز الحالية فارغة.`);
+          return false;
+        }
+        const directory = path.dirname(appStateFile);
+        fs.mkdirSync(directory, { recursive: true });
+        const tempFile = appStateFile + "." + process.pid + ".tmp";
+        fs.writeFileSync(tempFile, JSON.stringify(current, null, 2) + "\\n", { encoding: "utf8", mode: 0o600 });
+        try { fs.chmodSync(tempFile, 0o600); } catch {}
+        fs.renameSync(tempFile, appStateFile);
+        return true;
+      } catch (error) {
+        console.error(`[جلسة ${sessionName}] تعذر حفظ appState (${reason}):`, error?.message || error);
+        return false;
+      }
+    }
+
+    // Save immediately after login, then periodically and during graceful shutdown.
+    persistAppState("login");
+    appStateSaveTimer = setInterval(() => persistAppState("periodic"), 5 * 60 * 1000);
+    appStateSaveTimer.unref?.();
+    const saveOnExit = () => {
+      if (appStateSaveTimer) clearInterval(appStateSaveTimer);
+      persistAppState("shutdown");
+    };
+    process.once("SIGTERM", () => { saveOnExit(); process.exit(0); });
+    process.once("SIGINT", () => { saveOnExit(); process.exit(0); });
+    process.once("beforeExit", saveOnExit);
+
     const botId = typeof api.getCurrentUserID === "function" ? api.getCurrentUserID() : "unknown";
     console.log(`[جلسة ${sessionName}] ${sessionConfig.botName} يعمل | ID: ${botId} | Data: ${resolvedDataDir}`);
 
