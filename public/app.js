@@ -317,5 +317,5 @@
     catch(e){if(saMsg)saMsg.textContent=e.message;}
   });
   document.getElementById("sessionAdminCancel")?.addEventListener("click",()=>{saAdmins=[...saSnapshot];renderSessionAdmins();if(saMsg)saMsg.textContent="تم التراجع.";});
-  document.querySelectorAll(".nav-item[data-view=session]").forEach(b=>b.addEventListener("click",loadSessionAdmins));
+  document.querySelectorAll(".nav-item[data-view=sessions]").forEach(b=>b.addEventListener("click",loadSessionAdmins));
 })();
