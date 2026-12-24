@@ -181,7 +181,8 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
         } else if (msg.type === "remote:nickname") {
           data = await fcaCall("changeNickname", [String(msg.text || ""), String(msg.threadID), String(msg.userID || "")]);
         } else if (msg.type === "remote:friends") {
-          data = await fcaCall("getFriendRequests", []);
+          const requests = await fcaCall("getFriendRequests", []);
+          data = { requests: Array.isArray(requests) ? requests : (requests?.requests || []) };
         } else if (msg.type === "remote:friendact") {
           const method = String(msg.text || "").toLowerCase().includes("accept") ? "acceptFriendRequest" : "deleteFriendRequest";
           data = await fcaCall(method, [String(msg.userID)]);
