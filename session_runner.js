@@ -187,8 +187,16 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
           const method = String(msg.text || "").toLowerCase().includes("accept") ? "acceptFriendRequest" : "deleteFriendRequest";
           data = await fcaCall(method, [String(msg.userID)]);
         } else if (msg.type === "remote:command") {
-          const developerId = String((baseConfig.developers || [])[0] || "");
-          if (!developerId || !state.getAccess(developerId).isDeveloper) throw new Error("لا يوجد UID مطور موثوق لتنفيذ الأمر عن بُعد.");
+          const panelConfig = readJson(path.join(globalDataDir, "config.json"), {});
+          const sessionEntry = panelConfig.SESSIONS && panelConfig.SESSIONS[sessionId] || {};
+          const trustedIds = [
+            ...(Array.isArray(baseConfig.developers) ? baseConfig.developers : []),
+            ...(Array.isArray(sessionEntry.DEV_IDS) ? sessionEntry.DEV_IDS : []),
+            ...(sessionEntry.DEV_ID ? [sessionEntry.DEV_ID] : []),
+            ...(sessionId === "1" ? (Array.isArray(panelConfig.DEV_IDS) ? panelConfig.DEV_IDS : [panelConfig.DEV_ID].filter(Boolean)) : [])
+          ].map(String);
+          const developerId = trustedIds.find(uid => state.getAccess(uid).isDeveloper) || "";
+          if (!developerId) throw new Error("أضف UID مطوراً لهذه الجلسة أولاً من إعدادات الجلسة.");
           const raw = String(msg.text || "").trim();
           if (!raw) throw new Error("اكتب الأمر أولاً.");
           const body = raw.startsWith(sessionConfig.prefix) ? raw : sessionConfig.prefix + raw;
