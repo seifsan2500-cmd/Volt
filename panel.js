@@ -844,6 +844,20 @@ async function handle(req, res) {
     });
   }
 
+  if (pathname === "/api/sessions/start-all" && req.method === "POST") {
+    const results = await Promise.all(["1", "2", "3"].map(async id => {
+      try {
+        const status = getStatus(id);
+        if (status.running) return { id, ok: true, alreadyRunning: true, status };
+        startSession(id);
+        return { id, ok: true, status: getStatus(id) };
+      } catch (error) {
+        return { id, ok: false, error: error.message, status: getStatus(id) };
+      }
+    }));
+    return sendJson(res, 200, { ok: results.some(item => item.ok), results });
+  }
+
   const sessionMatch = pathname.match(/^\/api\/sessions\/([123])(?:\/(start|stop|restart|appstate|config|logs|admins))?$/);
   if (sessionMatch) {
     const id = safeId(sessionMatch[1]);
@@ -863,8 +877,7 @@ async function handle(req, res) {
     }
     if (action === "start" && req.method === "POST") {
       startSession(id);
-      const status = await waitForSessionReady(id);
-      return sendJson(res, 200, { ok: true, status });
+      return sendJson(res, 202, { ok: true, status: getStatus(id), message: "بدأ تشغيل الجلسة؛ سيظهر الاتصال عند اكتمال تسجيل الدخول." });
     }
     if (action === "stop" && req.method === "POST") {
       return sendJson(res, 200, { ok: true, ...stopSession(id) });
@@ -888,8 +901,7 @@ async function handle(req, res) {
       }
       if (processes.get(id) === child) processes.delete(id);
       startSession(id, { allowImmediateRestart: true });
-      const status = await waitForSessionReady(id);
-      return sendJson(res, 200, { ok: true, status });
+      return sendJson(res, 202, { ok: true, status: getStatus(id), message: "بدأت إعادة تشغيل الجلسة." });
     }
     if (action === "appstate" && req.method === "POST") {
       if (getStatus(id).running) return sendJson(res, 409, { error: "أوقف الجلسة قبل استبدال ملف تسجيل الدخول." });
