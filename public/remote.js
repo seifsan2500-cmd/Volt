@@ -73,7 +73,18 @@
       const row = document.createElement("div"); row.className = "bubble" + (String(m.senderID || m.author || "") === state.botID ? " me" : "");
       const body = document.createElement("div"); body.textContent = String(m.body || m.text || (m.attachments?.length ? "مرفق" : ""));
       const meta = document.createElement("small"); const stamp = Number(m.timestamp || m.ts || 0); meta.textContent = (m.senderName || m.senderID || "") + (stamp ? " · " + new Date(stamp < 1e12 ? stamp * 1000 : stamp).toLocaleString() : "");
-      row.append(body, meta);
+      row.append(body);
+      (Array.isArray(m.attachments) ? m.attachments : []).forEach(a => {
+        const source = String(a.url || a.previewUrl || a.largePreviewUrl || a.thumbnailUrl || "");
+        if (/^https:\/\//i.test(source)) {
+          const image = document.createElement("img");
+          image.loading = "lazy"; image.alt = "مرفق صورة";
+          image.src = "/api/remote/img?url=" + encodeURIComponent(source);
+          image.style.cssText = "display:block;max-width:min(100%,320px);max-height:320px;border-radius:12px;margin-top:8px";
+          row.appendChild(image);
+        }
+      });
+      row.append(meta);
       const id = msgId(m);
       if (id) {
         const actions = document.createElement("div"); actions.className = "msg-actions";
