@@ -132,12 +132,103 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
     }
     if (typeof onReady === "function") onReady({ sessionName, botId, api, config: sessionConfig, events });
 
+    // Parent panel IPC bridge: Messenger UI and remote commands.
+    async function fcaCall(method, args = []) {
+      if (typeof api[method] !== "function") throw new Error("طريقة API غير مدعومة: " + method);
+      return await new Promise((resolve, reject) => {
+        let settled = false;
+        const done = (err, value) => {
+          if (settled) return;
+          settled = true;
+          if (err) reject(err instanceof Error ? err : new Error(String(err)));
+          else resolve(value);
+        };
+        try {
+          const result = api[method](...args, done);
+          if (result && typeof result.then === "function") result.then(v => done(null, v), done);
+          else if (result !== undefined && api[method].length <= args.length) done(null, result);
+        } catch (error) { done(error); }
+      });
+    }
+
+    async function handlePanelRequest(msg) {
+      const id = String(msg.id || "");
+      try {
+        let data;
+        if (msg.type === "remote:threads") {
+          data = await fcaCall("getThreadList", [80, null, []]);
+        } else if (msg.type === "remote:history") {
+          data = await fcaCall("getThreadHistory", [String(msg.threadID), 50, null]);
+          data = { messages: Array.isArray(data) ? data : (data?.messages || []), botID: String(botId) };
+        } else if (msg.type === "remote:send") {
+          data = await new Promise((resolve, reject) => {
+            try {
+              const result = api.sendMessage(String(msg.text || ""), String(msg.threadID), (err, info) => err ? reject(err) : resolve(info || {}), msg.replyTo || undefined);
+              if (result && typeof result.then === "function") result.then(resolve, reject);
+            } catch (error) { reject(error); }
+          });
+        } else if (msg.type === "remote:sendimage") {
+          const fs = require("fs");
+          try {
+            data = await new Promise((resolve, reject) => {
+              const result = api.sendMessage({ body: String(msg.text || ""), attachment: fs.createReadStream(String(msg.file)) }, String(msg.threadID), (err, info) => err ? reject(err) : resolve(info || {}), msg.replyTo || undefined);
+              if (result && typeof result.then === "function") result.then(resolve, reject);
+            });
+          } finally { try { fs.unlinkSync(String(msg.file)); } catch {} }
+        } else if (msg.type === "remote:unsend") {
+          data = await fcaCall("unsendMessage", [String(msg.messageID)]);
+        } else if (msg.type === "remote:rename") {
+          data = await fcaCall("setTitle", [String(msg.text || ""), String(msg.threadID)]);
+        } else if (msg.type === "remote:members") {
+          data = await fcaCall("getThreadInfo", [String(msg.threadID)]);
+        } else if (msg.type === "remote:nickname") {
+          data = await fcaCall("changeNickname", [String(msg.text || ""), String(msg.threadID), String(msg.userID || "")]);
+        } else if (msg.type === "remote:friends") {
+          data = await fcaCall("getFriendRequests", []);
+        } else if (msg.type === "remote:friendact") {
+          const method = String(msg.text || "").toLowerCase().includes("accept") ? "acceptFriendRequest" : "deleteFriendRequest";
+          data = await fcaCall(method, [String(msg.userID)]);
+        } else if (msg.type === "remote:command") {
+          const developerId = String((baseConfig.developers || [])[0] || "");
+          if (!developerId || !state.getAccess(developerId).isDeveloper) throw new Error("لا يوجد UID مطور موثوق لتنفيذ الأمر عن بُعد.");
+          const raw = String(msg.text || "").trim();
+          if (!raw) throw new Error("اكتب الأمر أولاً.");
+          const body = raw.startsWith(sessionConfig.prefix) ? raw : sessionConfig.prefix + raw;
+          const event = { type: "message", threadID: String(msg.threadID), body, senderID: developerId, author: developerId, messageID: "remote-" + Date.now(), isGroup: msg.isGroup !== false };
+          const messageEvent = events.find(ev => ev.name === "message");
+          if (!messageEvent) throw new Error("معالج الأوامر غير محمّل.");
+          await messageEvent.handle({ api, event, config: sessionConfig, commands, botId, sessionName, state });
+          data = { executed: true };
+        } else {
+          throw new Error("طلب تحكم غير معروف.");
+        }
+        if (process.send) process.send({ type: "remote:result", id, ok: true, ...(data && typeof data === "object" ? data : { value: data }) });
+      } catch (error) {
+        if (process.send) process.send({ type: "remote:result", id, ok: false, error: String(error?.message || error) });
+      }
+    }
+
+    if (typeof process.send === "function") {
+      process.on("message", msg => { if (msg && String(msg.type || "").startsWith("remote:")) handlePanelRequest(msg); });
+    }
+
     api.listenMqtt(async (listenErr, rawEvent) => {
       if (listenErr || !rawEvent) {
         if (listenErr) console.error(`[جلسة ${sessionName}] خطأ الاستماع:`, listenErr?.message || listenErr);
         return;
       }
       const event = normalizeEvent(rawEvent);
+      if (typeof process.send === "function" && event?.threadID && (event.type === "message" || event.type === "message_reply")) {
+        const message = {
+          id: String(event.messageID || event.messageId || ""),
+          senderID: String(event.senderID || event.author || ""),
+          body: String(event.body || event.message?.body || ""),
+          ts: Number(event.timestamp || Date.now()),
+          attachments: Array.isArray(event.attachments) ? event.attachments : [],
+          isGroup: Boolean(event.isGroup)
+        };
+        try { process.send({ type: "remote:event", threadID: String(event.threadID), message }); } catch {}
+      }
       for (const ev of events) {
         try { await ev.handle({ api, event, config: sessionConfig, commands, botId, sessionName, state }); }
         catch (e) { console.error(`[جلسة ${sessionName}] خطأ في الحدث [${ev.name || "event"}]:`, e?.message || e); }
