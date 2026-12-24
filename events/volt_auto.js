@@ -186,13 +186,8 @@ function scheduleNext(api, threadID, store) {
     }
 
     if (!freshState.message || !freshState.intervalsMs?.length) return;
-    const sent = await sendVoltMessage(api, key, freshState.message);
+    await sendVoltMessage(api, key, freshState.message);
     freshState.cursor = (freshState.cursor + 1) % freshState.intervalsMs.length;
-    if (sent) freshState.burstCount = Number(freshState.burstCount || 0) + 1;
-    if (freshState.burstCount >= 3) {
-      freshState.burstCount = 0;
-      freshState.pauseUntil = Date.now() + 16 * 60 * 1000;
-    }
     saveStore(freshStore);
     scheduleNext(api, key, freshStore);
   }, Math.max(0, delay));
@@ -245,12 +240,7 @@ async function runCommand({ api, event, args }) {
     state.enabled = true;
     saveStore(store);
     const firstSent = await sendVoltMessage(api, threadID, state.message);
-    if (firstSent) state.burstCount = Number(state.burstCount || 0) + 1;
     state.cursor = (state.cursor + 1) % state.intervalsMs.length;
-    if (state.burstCount >= 3) {
-      state.burstCount = 0;
-      state.pauseUntil = Date.now() + 16 * 60 * 1000;
-    }
     saveStore(store);
     scheduleNext(api, threadID, store);
     return;
