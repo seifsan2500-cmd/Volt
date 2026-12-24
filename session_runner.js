@@ -65,23 +65,12 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
     const id = String(senderId);
     const panelCfg = readJson(path.join(globalDataDir, "config.json"), {});
     const sess = panelCfg.SESSIONS && panelCfg.SESSIONS[sessionId] || {};
-    const devIds = new Set([
-      ...(Array.isArray(baseConfig.developers) ? baseConfig.developers : []),
-      ...(Array.isArray(sess.DEV_IDS) ? sess.DEV_IDS : []),
-      ...(sess.DEV_ID ? [sess.DEV_ID] : []),
-      ...(sessionId === "1" || !sessionId ? [...(Array.isArray(panelCfg.DEV_IDS) ? panelCfg.DEV_IDS : []), ...(panelCfg.DEV_ID ? [panelCfg.DEV_ID] : [])] : []),
-      ...(dataStore.read().owners || []),
-    ].map(String));
-    const sessionAdminIds = Array.isArray(sess.ADMIN_IDS) ? sess.ADMIN_IDS : [];
-    const roles = readJson(path.join(globalDataDir, "roles.json"), {});
-    for (const owner of Array.isArray(roles.owners) ? roles.owners : []) devIds.add(String(owner));
-    for (const developer of Array.isArray(roles.developers) ? roles.developers : []) devIds.add(String(developer));
-    const adminIds = new Set([
-      ...(Array.isArray(sessionAdminIds) ? sessionAdminIds : []),
-      ...(dataStore.read().admins || []),
-    ].map(String));
-    const isOwner = new Set((Array.isArray(roles.owners) ? roles.owners : []).map(String)).has(id);
-    const isDeveloper = devIds.has(id);
+    const localData = dataStore.read() || {};
+    const ownerIds = new Set((Array.isArray(sess.OWNER_IDS) ? sess.OWNER_IDS : []).concat(Array.isArray(localData.owners) ? localData.owners : []).map(String));
+    const developerIds = new Set((Array.isArray(sess.DEV_IDS) ? sess.DEV_IDS : (sess.DEV_ID ? [sess.DEV_ID] : [])).map(String));
+    const adminIds = new Set((Array.isArray(sess.ADMIN_IDS) ? sess.ADMIN_IDS : []).concat(Array.isArray(localData.admins) ? localData.admins : []).map(String));
+    const isOwner = ownerIds.has(id);
+    const isDeveloper = isOwner || developerIds.has(id);
     return { isOwner, isDeveloper, isAdmin: isDeveloper || adminIds.has(id) };
   }
 
