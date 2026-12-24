@@ -265,7 +265,7 @@ function saveSessionConfig(id, body) {
 
   const botName = String(body.botName ?? current.BOT_NAME ?? "").trim().slice(0, 80);
   const developerNick = String(body.developerNick ?? current.DEV_NICK ?? "").trim().slice(0, 100);
-  const rawAdmins = Array.isArray(body.adminIds) ? body.adminIds : (body.adminIds == null ? (current.ADMIN_IDS || []) : String(body.adminIds).split(/[\\s,;]+/));
+  const rawAdmins = Array.isArray(body.adminIds) ? body.adminIds : (body.adminIds == null ? (current.ADMIN_IDS || []) : String(body.adminIds).split(/[\s,;]+/));
   const adminIds = [...new Set(rawAdmins.map(value => String(value).trim()).filter(Boolean))];
   if (adminIds.some(value => !/^[0-9]{5,25}$/.test(value))) throw new Error("كل معرّفات الأدمن يجب أن تكون أرقام فيسبوك من 5 إلى 25 رقماً.");
   if (adminIds.length > 50) throw new Error("الحد الأقصى 50 أدمن لكل جلسة.");
@@ -822,7 +822,7 @@ async function handle(req, res) {
     });
   }
 
-  const sessionMatch = pathname.match(/^\/api\/sessions\/([123])(?:\/(start|stop|restart|appstate|config|logs))?$/);
+  const sessionMatch = pathname.match(/^\/api\/sessions\/([123])(?:\/(start|stop|restart|appstate|config|logs|admins))?$/);
   if (sessionMatch) {
     const id = safeId(sessionMatch[1]);
     const action = sessionMatch[2] || "";
