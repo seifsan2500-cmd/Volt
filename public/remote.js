@@ -30,7 +30,7 @@
       if (target === "remote") {
         list.replaceChildren();
         const first = document.createElement("option"); first.value = ""; first.textContent = "اختر محادثة…"; list.appendChild(first);
-        threads.forEach(t => { const o = document.createElement("option"); o.value = t.id; o.textContent = t.name + (t.group ? " · مجموعة" : ""); list.appendChild(o); });
+        threads.forEach(t => { const o = document.createElement("option"); o.value = t.id; o.dataset.group = String(t.group); o.textContent = t.name + (t.group ? " · مجموعة" : ""); list.appendChild(o); });
         setMessage("remResult", threads.length ? "تم تحميل " + threads.length + " محادثة." : "لم يعثر الحساب على محادثات.");
       } else {
         state.threads = threads;
@@ -143,7 +143,8 @@
     if (!threadID || !text) { setMessage("remResult", "اختر محادثة واكتب الأمر."); return; }
     const button = $("remRun"); button.disabled = true; setMessage("remResult", "جارٍ تنفيذ الأمر…");
     try {
-      const result = await request("/api/remote/command", { method: "POST", body: JSON.stringify({ session: selectedSession("remSession"), threadID, text, isGroup: true }) });
+      const selected = $("remThread")?.selectedOptions?.[0];
+      const result = await request("/api/remote/command", { method: "POST", body: JSON.stringify({ session: selectedSession("remSession"), threadID, text, isGroup: selected ? selected.dataset.group === "true" : true }) });
       setMessage("remResult", result.executed ? "تم إرسال الأمر إلى معالج البوت." : "اكتمل الطلب.");
     } catch(error) { setMessage("remResult", "فشل التنفيذ: " + error.message); }
     finally { button.disabled = false; }
