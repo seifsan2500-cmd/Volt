@@ -156,7 +156,8 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
       try {
         let data;
         if (msg.type === "remote:threads") {
-          data = await fcaCall("getThreadList", [80, null, []]);
+          const threads = await fcaCall("getThreadList", [80, null, []]);
+          data = { threads: Array.isArray(threads) ? threads : (threads?.threads || []) };
         } else if (msg.type === "remote:history") {
           data = await fcaCall("getThreadHistory", [String(msg.threadID), 50, null]);
           data = { messages: Array.isArray(data) ? data : (data?.messages || []), botID: String(botId) };
