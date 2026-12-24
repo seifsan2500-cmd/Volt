@@ -77,6 +77,8 @@
 
       <section id="sessionsView" class="view-section hidden">
         <div class="hero-heading"><div><div class="eyebrow">SESSION MANAGEMENT</div><h1>إدارة <span>الجلسات</span></h1><p>تحكم مستقل في كل حساب Messenger: تشغيل، إيقاف، وإدارة أدمن منفصل.</p></div><div class="session-count"><b>03</b><span>SESSION SLOTS</span></div></div>
+        <div class="quick-actions" style="margin:0 0 14px"><button class="primary-btn" id="startAllSessionsBtn" type="button">تشغيل سريع لكل الجلسات</button></div>
+        <p class="field-hint" id="startAllSessionsMsg" aria-live="polite"></p>
         <div class="session-grid session-grid-large" id="fullSessions"></div>
         <article class="panel-card volt-box session-admin-editor">
           <div class="panel-heading"><div><span class="heading-mark">♙</span><div><h3>أدمن مستقل لكل جلسة</h3><small>القائمة التي تعدّلها هنا لا تؤثر على الجلسات الأخرى.</small></div></div></div>
@@ -228,7 +230,7 @@
   </div>
 
   <div id="toastArea" class="toast-area" aria-live="polite"></div>
-  <script src="/app.js?v=8" defer></script>
+  <script src="/app.js?v=9" defer></script>
   <script src="/remote.js?v=2" defer></script>
 </body>
 </html>
