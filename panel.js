@@ -573,19 +573,18 @@ async function handle(req, res) {
       const clean = values => [...new Set((Array.isArray(values) ? values : []).map(String).map(v => v.trim()).filter(v => /^[0-9]{5,25}$/.test(v)))];
       if (req.method === "GET") {
         const saved = readJson(rolesFile, {});
-        const admins = clean(saved.admins);
         const developers = clean(saved.developers);
         const owners = clean(saved.owners);
-        return sendJson(res, 200, { admins, developers, owners });
+        return sendJson(res, 200, { developers, owners });
       }
       if (req.method === "POST") {
         const body = await readBody(req);
-        for (const key of ["admins", "developers", "owners"]) {
+        for (const key of ["developers", "owners"]) {
           if (!Array.isArray(body[key])) return sendJson(res, 400, { error: "أرسل القوائم الثلاث: admins وdevelopers وowners." });
           if (body[key].some(value => !/^[0-9]{5,25}$/.test(String(value).trim()))) return sendJson(res, 400, { error: "كل UID يجب أن يكون رقماً من 5 إلى 25 خانة." });
           if (body[key].length > 50) return sendJson(res, 400, { error: "الحد الأقصى 50 UID لكل صلاحية." });
         }
-        const roles = { admins: clean(body.admins), developers: clean(body.developers), owners: clean(body.owners) };
+        const roles = { developers: clean(body.developers), owners: clean(body.owners) };
         writeJsonAtomic(rolesFile, roles);
         return sendJson(res, 200, { ok: true, ...roles });
       }
