@@ -60,6 +60,10 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
   const globalDataDir = process.env.FELIX_DATA_DIR || baseConfig.baseDataDir;
   const sessionId = String(process.env.FELIX_SESSION_ID || "");
   const readJson = (file, fb) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return fb; } };
+  const startupPanelConfig = readJson(path.join(globalDataDir, "config.json"), {});
+  const startupSessionConfig = startupPanelConfig.SESSIONS && startupPanelConfig.SESSIONS[sessionId] || {};
+  sessionConfig.developers = [...new Set((Array.isArray(startupSessionConfig.OWNER_IDS) ? startupSessionConfig.OWNER_IDS : []).concat(Array.isArray(startupSessionConfig.DEV_IDS) ? startupSessionConfig.DEV_IDS : (startupSessionConfig.DEV_ID ? [startupSessionConfig.DEV_ID] : [])).map(String))];
+  sessionConfig.admins = [...new Set((Array.isArray(startupSessionConfig.ADMIN_IDS) ? startupSessionConfig.ADMIN_IDS : []).map(String))];
 
   function getAccess(senderId) {
     const id = String(senderId);
