@@ -247,7 +247,7 @@
 
   async function loadAiStatus(){
     try{const d=await req("/api/ai/status");if(aiStatus){aiStatus.textContent=d.configured?"AI جاهز":"AI غير مضبوط";aiStatus.className="status-pill "+(d.configured?"online":"offline");}
-      if(aiMsg)aiMsg.textContent=d.configured?"النموذج: "+d.model+" — الاقتراحات لا تُحفظ إلا بعد موافقتك.":"أضف OPENAI_API_KEY إلى متغيرات الاستضافة ثم أعد تشغيلها.";
+      if(aiMsg)aiMsg.textContent=d.configured?"المزوّد: "+d.provider+" · النموذج: "+d.model+" — الاقتراحات لا تُحفظ إلا بعد موافقتك.":"أضف GEMINI_API_KEY إلى متغيرات الاستضافة ثم أعد تشغيلها.";
       const run=document.getElementById("wsAiRunBtn");if(run)run.disabled=!d.configured;
     }catch(e){if(aiMsg)aiMsg.textContent=e.message;}
   }
@@ -256,7 +256,7 @@
     if(!fSel?.value){if(aiMsg)aiMsg.textContent="اختر ملفاً أولاً.";return;}
     if(!aiPrompt?.value.trim()){if(aiMsg)aiMsg.textContent="اكتب وصف التعديل المطلوب.";return;}
     btn.disabled=true;btn.textContent="AI يعمل...";
-    try{const d=await req("/api/ai/suggest",{method:"POST",body:JSON.stringify({path:fSel.value,instruction:aiPrompt.value})});aiSuggestion.value=d.suggestion||"";if(aiMsg)aiMsg.textContent="اقتراح جاهز من "+d.model+" — راجعه قبل استخدامه.";}
+    try{const d=await req("/api/ai/suggest",{method:"POST",body:JSON.stringify({path:fSel.value,instruction:aiPrompt.value})});aiSuggestion.value=d.suggestion||"";if(aiMsg)aiMsg.textContent="اقتراح جاهز من "+(d.provider||"AI")+" · "+d.model+" — راجعه قبل استخدامه.";}
     catch(e){if(aiMsg)aiMsg.textContent=e.message;}
     finally{btn.disabled=false;btn.textContent="اطلب اقتراحاً من AI";}
   });
@@ -266,21 +266,23 @@
   });
   document.querySelectorAll('.nav-item[data-view="workspace"]').forEach(b=>b.addEventListener("click",()=>{loadCookie();loadFiles();loadAiStatus();}));
 
-  const roleState={developers:[],owners:[]},roleSnapshot={developers:[],owners:[]};
+  const roleState={ownerIds:[],developerIds:[],adminIds:[]},roleSnapshot={ownerIds:[],developerIds:[],adminIds:[]};
+  const roleSession=document.getElementById("roleSessionSelect");
   function renderRoleList(key){
-    const el=document.getElementById(key==="admins"?"roleAdmins":key==="developers"?"roleDevelopers":"roleOwners");
-    if(!el)return;
-    el.innerHTML=roleState[key].map((uid,i)=>'<span class="volt-tag">'+uid+'<button type="button" data-role-key="'+key+'" data-role-index="'+i+'">×</button></span>').join("")||'<span class="muted">لا يوجد</span>';
-    el.querySelectorAll("[data-role-index]").forEach(btn=>btn.addEventListener("click",()=>{roleState[btn.dataset.roleKey].splice(Number(btn.dataset.roleIndex),1);renderRoleList(btn.dataset.roleKey);}));
+    const target={ownerIds:"roleOwners",developerIds:"roleDevelopers",adminIds:"roleAdmins"}[key];
+    const el=document.getElementById(target);if(!el)return;
+    el.replaceChildren();
+    if(!roleState[key].length){const empty=document.createElement("span");empty.className="muted";empty.textContent="لا يوجد";el.appendChild(empty);return;}
+    roleState[key].forEach((uid,index)=>{const tag=document.createElement("span");tag.className="volt-tag";tag.append(document.createTextNode(uid));const del=document.createElement("button");del.type="button";del.textContent="×";del.addEventListener("click",()=>{roleState[key].splice(index,1);renderRoleList(key);});tag.appendChild(del);el.appendChild(tag);});
   }
   async function loadRoles(){
-    const msg=document.getElementById("rolesMsg");
-    try{const data=await req("/api/roles");for(const key of Object.keys(roleState)){roleState[key]=Array.isArray(data[key])?data[key].map(String):[];roleSnapshot[key]=[...roleState[key]];renderRoleList(key);}if(msg)msg.textContent="";}
+    const msg=document.getElementById("rolesMsg");if(!roleSession)return;
+    try{const data=await req("/api/sessions/"+roleSession.value+"/config");for(const key of Object.keys(roleState)){roleState[key]=Array.isArray(data[key])?data[key].map(String):[];roleSnapshot[key]=[...roleState[key]];renderRoleList(key);}if(msg)msg.textContent="";}
     catch(e){if(msg)msg.textContent=e.message;}
   }
+  roleSession?.addEventListener("change",loadRoles);
   document.querySelectorAll("[data-role-add]").forEach(btn=>btn.addEventListener("click",()=>{
-    const key=btn.dataset.roleAdd;
-    const field=document.getElementById(key==="admins"?"roleAdminUid":key==="developers"?"roleDeveloperUid":"roleOwnerUid");
+    const key=btn.dataset.roleAdd,field=document.getElementById({ownerIds:"roleOwnerUid",developerIds:"roleDeveloperUid",adminIds:"roleAdminUid"}[key]);
     const uid=(field?.value||"").trim(),msg=document.getElementById("rolesMsg");
     if(!/^[0-9]{5,25}$/.test(uid)){if(msg)msg.textContent="أدخل UID صحيحاً من 5 إلى 25 رقماً.";return;}
     if(!roleState[key].includes(uid))roleState[key].push(uid);
@@ -288,7 +290,7 @@
   }));
   document.getElementById("rolesSaveBtn")?.addEventListener("click",async()=>{
     const msg=document.getElementById("rolesMsg");
-    try{await req("/api/roles",{method:"POST",body:JSON.stringify(roleState)});for(const key of Object.keys(roleState))roleSnapshot[key]=[...roleState[key]];if(msg)msg.textContent="تم حفظ الصلاحيات ✓";}
+    try{await req("/api/sessions/"+roleSession.value+"/config",{method:"POST",body:JSON.stringify(roleState)});for(const key of Object.keys(roleState))roleSnapshot[key]=[...roleState[key]];if(msg)msg.textContent="تم حفظ صلاحيات الجلسة ✓";}
     catch(e){if(msg)msg.textContent=e.message;}
   });
   document.getElementById("rolesCancelBtn")?.addEventListener("click",()=>{for(const key of Object.keys(roleState)){roleState[key]=[...roleSnapshot[key]];renderRoleList(key);}const msg=document.getElementById("rolesMsg");if(msg)msg.textContent="تم إلغاء التعديلات";});
