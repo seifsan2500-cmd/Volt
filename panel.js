@@ -905,15 +905,7 @@ function startPanel() {
     persistPanelStatus(true);
     panelStatusTimer = setInterval(() => persistPanelStatus(true), 2000);
     panelStatusTimer.unref?.();
-    if (String(process.env.AUTO_START_SESSIONS || "false").toLowerCase() === "true") {
-      SESSION_IDS.filter(id => fs.existsSync(sessionPaths(id).appState)).forEach((id, index) => {
-        const timer = setTimeout(() => {
-          try { if (!processes.get(id)) startSession(id); }
-          catch (error) { pushLog(id, "panel", `تعذر التشغيل التلقائي: ${error.message}`); }
-        }, index * 60000);
-        timer.unref?.();
-      });
-    }
+    console.log("[PANEL] الجلسات يدوية: شغّل كل جلسة من بطاقتها.");
   });
   return serverInstance;
 }
