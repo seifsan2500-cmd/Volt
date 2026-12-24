@@ -180,17 +180,6 @@
 
   refreshBtn?.addEventListener("click", refreshStatus);
   document.getElementById("clearLogsViewRefresh")?.addEventListener("click", () => loadLogs(currentLogSession));
-  document.getElementById("startAllBtn")?.addEventListener("click", async () => {
-    for (const id of ["1", "2", "3"]) await api(`/api/sessions/${id}/start`, { method: "POST" }).catch(() => {});
-    refreshStatus();
-  });
-  document.getElementById("startAllBtnSystem")?.addEventListener("click", () => document.getElementById("startAllBtn")?.click());
-  document.getElementById("stopAllBtnSystem")?.addEventListener("click", () => document.getElementById("stopAllBtn")?.click());
-  document.getElementById("stopAllBtn")?.addEventListener("click", async () => {
-    for (const id of ["1", "2", "3"]) await api(`/api/sessions/${id}/stop`, { method: "POST" }).catch(() => {});
-    refreshStatus();
-  });
-
   api("/api/status").then(() => showApp()).catch(() => showLogin());
 })();
 
@@ -277,7 +266,7 @@
   });
   document.querySelectorAll('.nav-item[data-view="workspace"]').forEach(b=>b.addEventListener("click",()=>{loadCookie();loadFiles();loadAiStatus();}));
 
-  const roleState={admins:[],developers:[],owners:[]},roleSnapshot={admins:[],developers:[],owners:[]};
+  const roleState={developers:[],owners:[]},roleSnapshot={developers:[],owners:[]};
   function renderRoleList(key){
     const el=document.getElementById(key==="admins"?"roleAdmins":key==="developers"?"roleDevelopers":"roleOwners");
     if(!el)return;
