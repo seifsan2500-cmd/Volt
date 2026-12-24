@@ -108,7 +108,7 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
   if (Array.isArray(appState) && normState.length === 0) throw new Error("ملف الجلسة لا يحتوي على كوكيز صالحة.");
   const loginArgs = [
     { appState: normState },
-    { logLevel: "silent", selfListen: false, listenEvents: true, autoMarkRead: false, autoMarkDelivery: false, autoReconnect: true, online: false, forceLogin: false },
+    { logLevel: "silent", selfListen: false, listenEvents: true, autoMarkRead: false, autoMarkDelivery: false, autoReconnect: false, online: false, forceLogin: false },
   ];
 
   login(...loginArgs, (err, rawApi) => {
