@@ -158,11 +158,13 @@
           
         </div>
         <article class="panel-card volt-box" style="margin-top:14px">
-          <strong>إدارة صلاحيات البوت — أدمن / مطور / مطور رئيسي</strong>
-          <p class="field-hint">أدخل UID في الخانة المناسبة ثم اضغط إضافة وحفظ. المطور الرئيسي يملك صلاحيات المطور والأدمن.</p>
-          <div class="volt-row role-editor-row"><label for="roleDeveloperUid">مطور</label><input id="roleDeveloperUid" class="remote-select role-uid" placeholder="Facebook UID"><button class="primary-btn" type="button" data-role-add="developers">إضافة</button><div class="volt-admin-tags" id="roleDevelopers"></div></div>
-          <div class="volt-row role-editor-row"><label for="roleOwnerUid">مطور رئيسي</label><input id="roleOwnerUid" class="remote-select role-uid" placeholder="Facebook UID"><button class="primary-btn" type="button" data-role-add="owners">إضافة</button><div class="volt-admin-tags" id="roleOwners"></div></div>
-          <div class="modal-actions"><button class="primary-btn" id="rolesSaveBtn" type="button">حفظ الصلاحيات</button><button class="volt-cancel-btn" id="rolesCancelBtn" type="button">إلغاء التعديلات</button><span class="muted" id="rolesMsg"></span></div>
+          <strong>صلاحيات مستقلة لكل جلسة</strong>
+          <p class="field-hint">لا تنتقل أي صلاحية إلى جلسة أخرى. المطور الرئيسي يملك جميع صلاحيات الجلسة، والمطور يملك صلاحيات المطور والأدمن.</p>
+          <div class="volt-row"><label for="roleSessionSelect">الجلسة</label><select id="roleSessionSelect" class="remote-select"><option value="1">الجلسة 1</option><option value="2">الجلسة 2</option><option value="3">الجلسة 3</option></select></div>
+          <div class="volt-row role-editor-row"><label for="roleOwnerUid">مطور رئيسي</label><input id="roleOwnerUid" class="remote-select role-uid" inputmode="numeric" placeholder="Facebook UID"><button class="primary-btn" type="button" data-role-add="ownerIds">إضافة</button><div class="volt-admin-tags" id="roleOwners"></div></div>
+          <div class="volt-row role-editor-row"><label for="roleDeveloperUid">مطور</label><input id="roleDeveloperUid" class="remote-select role-uid" inputmode="numeric" placeholder="Facebook UID"><button class="primary-btn" type="button" data-role-add="developerIds">إضافة</button><div class="volt-admin-tags" id="roleDevelopers"></div></div>
+          <div class="volt-row role-editor-row"><label for="roleAdminUid">أدمن</label><input id="roleAdminUid" class="remote-select role-uid" inputmode="numeric" placeholder="Facebook UID"><button class="primary-btn" type="button" data-role-add="adminIds">إضافة</button><div class="volt-admin-tags" id="roleAdmins"></div></div>
+          <div class="modal-actions"><button class="primary-btn" id="rolesSaveBtn" type="button">حفظ صلاحيات الجلسة</button><button class="volt-cancel-btn" id="rolesCancelBtn" type="button">إلغاء التعديلات</button><span class="muted" id="rolesMsg"></span></div>
         </article>
       </section>
       <section id="workspaceView" class="view-section hidden">
@@ -209,7 +211,7 @@
         <article class="panel-card volt-box workspace-ai-card">
           <div class="panel-heading"><div><span class="heading-mark purple">✧</span><div><h3>مساعد AI لتعديل البوت</h3><small>يقرأ الملف المحدد ويقترح نسخة معدلة دون تطبيقها تلقائياً.</small></div></div><span id="wsAiStatus" class="status-pill">جارٍ الفحص</span></div>
           <div class="field-group workspace-ai-prompt"><label for="wsAiInstruction">ما التعديل الذي تريده؟</label><textarea id="wsAiInstruction" placeholder="مثال: أضف أمراً جديداً يعرض وقت تشغيل البوت، مع الحفاظ على أسلوب الأوامر الحالي."></textarea></div>
-          <div class="modal-actions"><button class="primary-btn" id="wsAiRunBtn" type="button">اطلب اقتراحاً من AI</button><span class="field-hint" id="wsAiMsg">يتطلب ضبط OPENAI_API_KEY في متغيرات الاستضافة.</span></div>
+          <div class="modal-actions"><button class="primary-btn" id="wsAiRunBtn" type="button">اطلب اقتراحاً من AI</button><span class="field-hint" id="wsAiMsg">يتطلب ضبط GEMINI_API_KEY في متغيرات الاستضافة.</span></div>
           <div class="field-group workspace-ai-prompt"><label for="wsAiSuggestion">الاقتراح للمراجعة</label><textarea id="wsAiSuggestion" class="volt-editor workspace-code" spellcheck="false" placeholder="سيظهر اقتراح AI هنا. راجعه قبل استخدامه."></textarea></div>
           <div class="modal-actions"><button class="primary-btn" id="wsAiUseBtn" type="button">استخدم الاقتراح في المحرر</button><span class="field-hint">بعد نقله إلى المحرر اضغط «حفظ الملف» لتطبيقه. لا ينفذ AI الكود ولا يعيد تشغيل البوت.</span></div>
         </article>
@@ -226,7 +228,7 @@
   </div>
 
   <div id="toastArea" class="toast-area" aria-live="polite"></div>
-  <script src="/app.js?v=7" defer></script>
+  <script src="/app.js?v=8" defer></script>
   <script src="/remote.js?v=2" defer></script>
 </body>
 </html>
