@@ -213,3 +213,92 @@ input,textarea,select{background:#0f0f0f;color:#f5f5f5;border-color:#3a1212}
 .workspace-ai-card .modal-actions{align-items:center;flex-wrap:wrap}
 .workspace-ai-card button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:760px){.workspace-file-actions{grid-template-columns:1fr}.workspace-file-actions>*{width:100%}.workspace-editor-toolbar{align-items:stretch}.workspace-editor-toolbar select{width:100%}.workspace-code{min-height:260px}}
+
+
+/* VOLT 2026 — complete midnight / aurora interface refresh */
+:root{
+  --bg:#080d18;--card:#101a2b;--ink:#edf5ff;--ink2:#b9c8dc;--muted:#8294ad;
+  --line:#263650;--soft:#121f33;--dark:#050a13;--dark2:#0c1525;
+  --accent:#7c5cff;--accent-ink:#fff;--ok:#37d6a0;--bad:#ff6685;
+  --glow:rgba(124,92,255,.22);
+}
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(91,73,190,.18),transparent 34%),radial-gradient(ellipse at 92% 12%,rgba(32,180,190,.10),transparent 28%),var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",system-ui,sans-serif}
+.sidebar{background:rgba(8,13,24,.88)!important;border-color:rgba(117,143,184,.16)!important;backdrop-filter:blur(22px);box-shadow:0 12px 40px rgba(0,0,0,.22)}
+.brand-mark{background:linear-gradient(135deg,#8c70ff,#35c9d0)!important;color:#07101c!important;border-radius:13px!important;box-shadow:0 8px 24px var(--glow)}
+.brand-row strong{color:#f3f7ff!important;letter-spacing:1.5px}
+.side-nav{background:rgba(19,30,49,.8)!important;border:1px solid var(--line)!important;border-radius:16px!important;padding:5px}
+.nav-item{color:#9fb0c9!important;border-radius:11px!important;transition:.2s ease}
+.nav-item:hover{background:#1c2a43!important;color:#fff!important}
+.nav-item.active{background:linear-gradient(120deg,#7758ff,#4a9ce8)!important;color:#fff!important;box-shadow:0 6px 20px var(--glow)}
+.server-mini,.logout-btn{background:#111d30!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:12px!important}
+.main-area{max-width:1440px;padding:0 34px}
+.view-section{padding-top:36px}
+.hero-heading{background:linear-gradient(115deg,rgba(124,92,255,.18),rgba(38,190,199,.08))!important;border:1px solid rgba(139,157,205,.16)!important;border-radius:24px!important;padding:26px 30px!important;color:var(--ink)!important;box-shadow:inset 0 1px rgba(255,255,255,.04),0 18px 45px rgba(0,0,0,.12)}
+.hero-heading .eyebrow,.eyebrow{color:#8e9fba!important;letter-spacing:2px}
+.hero-heading h1{color:#f4f7ff!important;font-size:32px;letter-spacing:-.8px}
+.hero-heading h1 span{color:#a99aff!important}
+.hero-heading p{color:#a9bad1!important}
+.metric-card,.session-card,.panel-card,.friend-row,.chat-shell,.modal-card{background:linear-gradient(150deg,#142139,#0e1829)!important;border:1px solid rgba(129,153,194,.17)!important;border-radius:20px!important;box-shadow:0 16px 42px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.025)!important;color:var(--ink)!important}
+.metric-card:hover,.session-card:hover,.panel-card:hover{border-color:rgba(143,121,255,.45)!important;transform:translateY(-2px);transition:.2s ease}
+.metric-icon,.heading-mark,.quick-symbol{background:linear-gradient(135deg,#785cff,#35b9cf)!important;color:#06101d!important;border-radius:13px!important}
+.metric-value{color:#fff!important}
+.session-card{padding:24px!important;border-top:1px solid rgba(129,153,194,.17)!important}
+.session-card:before{background:#64748b!important}
+.session-card.is-running:before{background:var(--ok)!important;box-shadow:0 0 0 5px rgba(55,214,160,.12)!important}
+.session-avatar,.session-avatar.second{background:linear-gradient(135deg,#7758ff,#28b7c7)!important;color:white!important;border-radius:17px!important}
+.status-pill{background:rgba(255,102,133,.12)!important;color:#ff8ba3!important;border:1px solid rgba(255,102,133,.18)!important;border-radius:999px!important}
+.status-pill.online{background:rgba(55,214,160,.12)!important;color:#55e0b0!important;border-color:rgba(55,214,160,.2)!important}
+.action-btn,.tool-btn,.ghost-btn,.modal-secondary,.volt-cancel-btn{background:#15243a!important;color:#dce8fa!important;border:1px solid #30415e!important;border-radius:12px!important;transition:.18s ease}
+.action-btn:hover,.tool-btn:hover,.ghost-btn:hover,.modal-secondary:hover,.volt-cancel-btn:hover{background:#223654!important;color:#fff!important;border-color:#6f62d5!important}
+.action-btn.start,.primary-btn,.btn-accept{background:linear-gradient(115deg,#795bff,#438eea)!important;color:#fff!important;border:0!important;border-radius:12px!important;box-shadow:0 8px 22px rgba(106,87,245,.2)}
+.action-btn.stop,.btn-reject{background:rgba(255,102,133,.1)!important;color:#ff829d!important;border:1px solid rgba(255,102,133,.25)!important;border-radius:12px!important}
+.primary-btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.field-group input,.field-group textarea,.remote-select,.remote-card input,.password-wrap,input,textarea,select{background:#0b1526!important;color:#eaf2ff!important;border:1px solid #2a3c59!important;border-radius:12px!important;outline:none}
+input:focus,textarea:focus,select:focus{border-color:#8a75ff!important;box-shadow:0 0 0 3px rgba(124,92,255,.13)!important}
+.field-group label,.field-hint{color:#93a6c1!important}
+.log-tabs{background:#101c30!important;border:1px solid var(--line)!important;border-radius:14px!important;padding:4px}
+.log-tabs button{color:#a9bad1!important;border-radius:10px!important}
+.log-tabs button.active{background:linear-gradient(120deg,#7658ff,#438eea)!important;color:#fff!important}
+.terminal-panel{background:#050a13!important;border:1px solid #253650!important;border-radius:18px!important}
+.terminal-top{background:#0e192b!important;border-color:#253650!important}
+.terminal-body{color:#b8d0eb!important}
+.toast{background:#192942!important;color:#fff!important;border:1px solid #41577b!important;border-radius:14px!important}
+.chat-shell{overflow:hidden;min-height:620px}
+.chat-side{background:#0c1728!important;border-left:1px solid #293a55!important}
+.chat-item{background:transparent!important;color:#d9e5f7!important;border-bottom:1px solid rgba(129,153,194,.12)!important}
+.chat-item:hover{background:#192a43!important}
+.chat-item.active{background:linear-gradient(110deg,rgba(124,92,255,.32),rgba(54,169,194,.16))!important;color:#fff!important}
+.chat-head{background:#111d30!important;color:#f2f6ff!important;border-bottom:1px solid #2b3d5a!important}
+.chat-messages{background:radial-gradient(ellipse at top right,rgba(100,82,208,.08),transparent 38%),#091322!important}
+.bubble{background:#17263c!important;color:#e7efff!important;border:1px solid #2c405e!important;border-radius:18px 18px 18px 5px!important}
+.bubble.me{background:linear-gradient(130deg,#6550d8,#357eb6)!important;color:#fff!important;border:0!important;border-radius:18px 18px 5px 18px!important}
+.bubble small{color:#9eb0c9!important}
+.bubble.me small{color:#d9e5ff!important}
+.msg-actions{background:transparent!important}
+.msg-actions button{color:#aebfe0!important}
+.reply-bar{background:#15243a!important;color:#dce8fa!important;border-color:#314663!important}
+.chat-compose{background:#101d30!important;border-top:1px solid #2b3d5a!important}
+.chat-compose input{background:#091526!important;color:#fff!important}
+.chat-attach{background:#1c2d47!important;color:#c6d5ed!important;border-radius:12px!important}
+.login-art{background:radial-gradient(circle at 25% 20%,#6b52d9,#101b32 65%,#07101e)!important}
+.login-card{background:#111d30!important;border:1px solid #30415e!important}
+.login-emblem{background:linear-gradient(135deg,#8064ff,#3ac2cb)!important;border:0!important}
+.modal-backdrop{background:rgba(1,5,14,.78)!important;backdrop-filter:blur(9px)}
+.modal-card{background:#111d30!important}
+.volt-tag{background:#1a2a43!important;border-color:#344a6b!important;color:#dce8fa!important;border-radius:10px!important}
+.volt-editor{background:#07101d!important;border-color:#2c405e!important}
+.session-admin-editor{margin-top:18px}
+.session-admin-editor .volt-row{align-items:center}
+.session-admin-editor .volt-row>*{min-width:150px}
+.page-footer{color:#6f829e!important;border-color:#243650!important}
+@media(max-width:760px){
+ .main-area{padding:0 12px 28px!important}
+ .hero-heading{padding:20px!important;border-radius:18px!important}
+ .hero-heading h1{font-size:25px!important}
+ .metric-card,.session-card,.panel-card{border-radius:16px!important}
+ .chat-shell{min-height:540px}
+ .chat-side{max-height:220px;overflow:auto;border-left:0;border-bottom:1px solid #293a55}
+ .session-admin-editor .volt-row{display:grid;grid-template-columns:1fr}
+ .session-admin-editor .volt-row>*{width:100%;min-width:0}
+}
