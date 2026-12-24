@@ -294,4 +294,28 @@
   document.getElementById("rolesCancelBtn")?.addEventListener("click",()=>{for(const key of Object.keys(roleState)){roleState[key]=[...roleSnapshot[key]];renderRoleList(key);}const msg=document.getElementById("rolesMsg");if(msg)msg.textContent="تم إلغاء التعديلات";});
   document.querySelectorAll('.nav-item[data-view="system"]').forEach(b=>b.addEventListener("click",loadRoles));
 
+  const saSelect=document.getElementById("sessionAdminSelect"),saUid=document.getElementById("sessionAdminUid"),saList=document.getElementById("sessionAdminList"),saMsg=document.getElementById("sessionAdminMsg");
+  let saAdmins=[],saSnapshot=[];
+  function renderSessionAdmins(){
+    if(!saList)return;
+    saList.replaceChildren();
+    if(!saAdmins.length){const empty=document.createElement("span");empty.className="muted";empty.textContent="لا يوجد أدمن لهذه الجلسة.";saList.appendChild(empty);return;}
+    saAdmins.forEach((uid,index)=>{const tag=document.createElement("span");tag.className="volt-tag";tag.append(document.createTextNode(uid));const del=document.createElement("button");del.type="button";del.textContent="×";del.addEventListener("click",()=>{saAdmins.splice(index,1);renderSessionAdmins();});tag.appendChild(del);saList.appendChild(tag);});
+  }
+  async function loadSessionAdmins(){
+    if(!saSelect)return;
+    try{const d=await req("/api/sessions/"+saSelect.value+"/admins");saAdmins=Array.isArray(d.admins)?d.admins.map(String):[];saSnapshot=[...saAdmins];renderSessionAdmins();if(saMsg)saMsg.textContent="";}
+    catch(e){if(saMsg)saMsg.textContent=e.message;}
+  }
+  saSelect?.addEventListener("change",loadSessionAdmins);
+  document.getElementById("sessionAdminAdd")?.addEventListener("click",()=>{
+    const uid=(saUid?.value||"").trim();if(!/^[0-9]{5,25}$/.test(uid)){if(saMsg)saMsg.textContent="أدخل UID صحيحاً من 5 إلى 25 رقماً.";return;}
+    if(!saAdmins.includes(uid))saAdmins.push(uid);if(saUid)saUid.value="";renderSessionAdmins();if(saMsg)saMsg.textContent="";
+  });
+  document.getElementById("sessionAdminSave")?.addEventListener("click",async()=>{
+    try{await req("/api/sessions/"+saSelect.value+"/admins",{method:"POST",body:JSON.stringify({admins:saAdmins})});saSnapshot=[...saAdmins];if(saMsg)saMsg.textContent="تم حفظ أدمن الجلسة ✓";}
+    catch(e){if(saMsg)saMsg.textContent=e.message;}
+  });
+  document.getElementById("sessionAdminCancel")?.addEventListener("click",()=>{saAdmins=[...saSnapshot];renderSessionAdmins();if(saMsg)saMsg.textContent="تم التراجع.";});
+  document.querySelectorAll(".nav-item[data-view=session]").forEach(b=>b.addEventListener("click",loadSessionAdmins));
 })();
