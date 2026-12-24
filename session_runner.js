@@ -155,8 +155,19 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
           const threads = await fcaCall("getThreadList", [80, null, []]);
           data = { threads: Array.isArray(threads) ? threads : (threads?.threads || []) };
         } else if (msg.type === "remote:history") {
-          data = await fcaCall("getThreadHistory", [String(msg.threadID), 50, null]);
-          data = { messages: Array.isArray(data) ? data : (data?.messages || []), botID: String(botId) };
+          const history = await fcaCall("getThreadHistory", [String(msg.threadID), 50, null]);
+          const historyMessages = Array.isArray(history) ? history : (history?.messages || []);
+          data = {
+            messages: historyMessages.map(item => ({
+              ...item,
+              id: String(item.messageID || item.messageId || item.id || ""),
+              senderID: String(item.senderID || item.author || ""),
+              body: String(item.body || item.message?.body || ""),
+              ts: Number(item.timestamp || item.ts || Date.now()),
+              attachments: Array.isArray(item.attachments) ? item.attachments : []
+            })),
+            botID: String(botId)
+          };
         } else if (msg.type === "remote:send") {
           data = await new Promise((resolve, reject) => {
             try {
