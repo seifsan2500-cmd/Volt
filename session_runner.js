@@ -51,7 +51,7 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
     sessionName,
     dataDir: resolvedDataDir,
     prefix: prefix || baseConfig.prefix,
-    admins: Array.isArray(admins) ? admins : baseConfig.admins,
+    admins: Array.isArray(admins) ? admins : [],
   };
 
   const { table: commands, loaded, failed } = loadCommands(path.join(__dirname, "commands"));
