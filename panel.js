@@ -579,7 +579,7 @@ async function handle(req, res) {
       if (req.method === "POST") {
         const body = await readBody(req);
         for (const key of ["developers", "owners"]) {
-          if (!Array.isArray(body[key])) return sendJson(res, 400, { error: "أرسل القوائم الثلاث: admins وdevelopers وowners." });
+          if (!Array.isArray(body[key])) return sendJson(res, 400, { error: "أرسل قائمتي developers وowners." });
           if (body[key].some(value => !/^[0-9]{5,25}$/.test(String(value).trim()))) return sendJson(res, 400, { error: "كل UID يجب أن يكون رقماً من 5 إلى 25 خانة." });
           if (body[key].length > 50) return sendJson(res, 400, { error: "الحد الأقصى 50 UID لكل صلاحية." });
         }
