@@ -251,6 +251,7 @@ function getSessionConfig(id) {
   return {
     botName: String(session.BOT_NAME || config.BOT_NAME || "VOLT"),
     developerIds: [...new Set(ids.map(String).filter(value => /^[0-9]{5,25}$/.test(value)))],
+    adminIds: [...new Set((Array.isArray(session.ADMIN_IDS) ? session.ADMIN_IDS : []).map(String).filter(value => /^[0-9]{5,25}$/.test(value)))],
     developerNick: String(session.DEV_NICK || (id === "1" ? config.DEV_NICK : "") || ""),
     developerNicknameGuard: (session.DEV_NICK_GUARD_ENABLED ?? (id === "1" ? config.DEV_NICK_GUARD_ENABLED : undefined)) !== false
   };
@@ -264,6 +265,10 @@ function saveSessionConfig(id, body) {
 
   const botName = String(body.botName ?? current.BOT_NAME ?? "").trim().slice(0, 80);
   const developerNick = String(body.developerNick ?? current.DEV_NICK ?? "").trim().slice(0, 100);
+  const rawAdmins = Array.isArray(body.adminIds) ? body.adminIds : (body.adminIds == null ? (current.ADMIN_IDS || []) : String(body.adminIds).split(/[\\s,;]+/));
+  const adminIds = [...new Set(rawAdmins.map(value => String(value).trim()).filter(Boolean))];
+  if (adminIds.some(value => !/^[0-9]{5,25}$/.test(value))) throw new Error("كل معرّفات الأدمن يجب أن تكون أرقام فيسبوك من 5 إلى 25 رقماً.");
+  if (adminIds.length > 50) throw new Error("الحد الأقصى 50 أدمن لكل جلسة.");
   const rawIds = Array.isArray(body.developerIds) ? body.developerIds : String(body.developerIds || "").split(/[\s,;]+/);
   const developerIds = [...new Set(rawIds.map(value => String(value).trim()).filter(Boolean))];
   if (developerIds.some(value => !/^[0-9]{5,25}$/.test(value))) {
@@ -274,6 +279,7 @@ function saveSessionConfig(id, body) {
   Object.assign(current, {
     BOT_NAME: botName || "VOLT",
     DEV_IDS: developerIds,
+    ADMIN_IDS: adminIds,
     DEV_ID: developerIds[0] || "",
     DEV_NICK: developerNick,
     NICK_GUARD_ENABLED: false,
@@ -822,6 +828,13 @@ async function handle(req, res) {
     const action = sessionMatch[2] || "";
     if (!action && req.method === "GET") return sendJson(res, 200, getStatus(id));
     if (action === "config" && req.method === "GET") return sendJson(res, 200, getSessionConfig(id));
+    if (action === "admins" && req.method === "GET") return sendJson(res, 200, { admins: getSessionConfig(id).adminIds });
+    if (action === "admins" && req.method === "POST") {
+      const body = await readBody(req);
+      const config = saveSessionConfig(id, { adminIds: body.admins });
+      pushLog(id, "panel", "تم تحديث أدمن الجلسة.");
+      return sendJson(res, 200, { ok: true, admins: config.adminIds });
+    }
     if (action === "logs" && req.method === "GET") {
       const count = Math.min(250, Math.max(1, Number(url.searchParams.get("limit")) || 120));
       return sendJson(res, 200, { logs: output.get(id).slice(-count) });
@@ -894,7 +907,7 @@ function startPanel() {
     persistPanelStatus(true);
     panelStatusTimer = setInterval(() => persistPanelStatus(true), 2000);
     panelStatusTimer.unref?.();
-    if (String(process.env.AUTO_START_SESSIONS || "true").toLowerCase() !== "false") {
+    if (String(process.env.AUTO_START_SESSIONS || "false").toLowerCase() === "true") {
       SESSION_IDS.filter(id => fs.existsSync(sessionPaths(id).appState)).forEach((id, index) => {
         const timer = setTimeout(() => {
           try { if (!processes.get(id)) startSession(id); }
