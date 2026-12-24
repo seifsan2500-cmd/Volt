@@ -59,6 +59,7 @@ function getThreadState(store, threadID) {
       reactionPending: false,
       burstCount: 0,
       pauseUntil: 0,
+      pauseReason: "",
     };
   }
   if (!Array.isArray(store[key].sentMessageIDs)) store[key].sentMessageIDs = [];
@@ -66,6 +67,8 @@ function getThreadState(store, threadID) {
   if (typeof store[key].reactionPending !== "boolean") store[key].reactionPending = false;
   if (!Number.isFinite(Number(store[key].burstCount))) store[key].burstCount = 0;
   if (!Number.isFinite(Number(store[key].pauseUntil))) store[key].pauseUntil = 0;
+  if (store[key].pauseUntil > 0 && !store[key].pauseReason) store[key].pauseUntil = 0;
+  if (typeof store[key].pauseReason !== "string") store[key].pauseReason = "";
   return store[key];
 }
 
@@ -177,6 +180,7 @@ function scheduleNext(api, threadID, store) {
 
     if (Number(freshState.pauseUntil || 0) > 0) {
       freshState.pauseUntil = 0;
+      freshState.pauseReason = "";
       freshState.burstCount = 0;
       const escapeText = String(freshStore.__global?.escapeMessage || "").trim();
       saveStore(freshStore);
@@ -212,6 +216,7 @@ async function runCommand({ api, event, args }) {
   if (["ايقاف", "إيقاف", "off", "stop"].includes(String(args[0] || "").toLowerCase())) {
     state.enabled = false;
     state.pauseUntil = 0;
+    state.pauseReason = "";
     state.burstCount = 0;
     stopThreadTimer(threadID);
     saveStore(store);
@@ -333,6 +338,7 @@ module.exports = {
         if (savedIDs.includes(senderID) && threadState.enabled) {
           threadState.burstCount = 0;
           threadState.pauseUntil = Date.now() + 16 * 60 * 1000;
+          threadState.pauseReason = "ids";
           saveStore(store);
           scheduleNext(api, threadID, store);
         }
