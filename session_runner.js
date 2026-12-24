@@ -72,16 +72,12 @@ function startSession({ name, appState, dataDir, prefix, admins, onReady, onFail
       ...(sessionId === "1" || !sessionId ? [...(Array.isArray(panelCfg.DEV_IDS) ? panelCfg.DEV_IDS : []), ...(panelCfg.DEV_ID ? [panelCfg.DEV_ID] : [])] : []),
       ...(dataStore.read().owners || []),
     ].map(String));
-    const fileAdmins = readJson(path.join(globalDataDir, "admins.json"), []);
     const sessionAdminIds = Array.isArray(sess.ADMIN_IDS) ? sess.ADMIN_IDS : [];
     const roles = readJson(path.join(globalDataDir, "roles.json"), {});
     for (const owner of Array.isArray(roles.owners) ? roles.owners : []) devIds.add(String(owner));
     for (const developer of Array.isArray(roles.developers) ? roles.developers : []) devIds.add(String(developer));
     const adminIds = new Set([
       ...(Array.isArray(sessionAdminIds) ? sessionAdminIds : []),
-      ...(sessionId === "1" ? (baseConfig.admins || []) : []),
-      ...(sessionId === "1" && Array.isArray(fileAdmins) ? fileAdmins : []),
-      ...(sessionId === "1" && Array.isArray(roles.admins) ? roles.admins : []),
       ...(dataStore.read().admins || []),
     ].map(String));
     const isOwner = new Set((Array.isArray(roles.owners) ? roles.owners : []).map(String)).has(id);
