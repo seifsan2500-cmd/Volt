@@ -282,7 +282,6 @@ function saveSessionConfig(id, body) {
     ADMIN_IDS: adminIds,
     DEV_ID: developerIds[0] || "",
     DEV_NICK: developerNick,
-    NICK_GUARD_ENABLED: false,
     DEV_NICK_GUARD_ENABLED: body.developerNicknameGuard !== false
   });
   config.SESSIONS[id] = current;
