@@ -226,6 +226,8 @@ async function runCommand({ api, event, args }) {
   if (!args.length) {
     if (state.enabled) {
       state.enabled = false;
+      state.pauseUntil = 0;
+      state.pauseReason = "";
       stopThreadTimer(threadID);
       saveStore(store);
       await sendVoltMessage(api, threadID, "تم ايقاف فولت ✅", event.messageID);
